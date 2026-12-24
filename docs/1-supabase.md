@@ -18,10 +18,11 @@ Los nombres de botones de Supabase están en inglés y a veces cambian. Si no ve
 1. En el menú lateral abre **SQL Editor** y crea una consulta nueva.
 2. Abre el archivo `supabase/01_esquema.sql`, copia **todo**, pégalo y pulsa **Run**.
 3. Crea otra consulta nueva, pega **todo** `supabase/02_alimentos.sql` y pulsa **Run**.
+4. Haz lo mismo con `supabase/03_bebidas.sql` (bebidas peruanas).
 
-El orden importa: primero el `01`, después el `02`.
+El orden importa: primero el `01`, después el `02` y al final el `03`.
 
-Se pueden volver a ejecutar sin perder tus comidas. Ojo: el `02` devuelve las filas 1 a 151 a los valores del archivo, así que pisa los cambios que hayas hecho en esos alimentos.
+Se pueden volver a ejecutar sin perder tus comidas. Ojo: el `02` devuelve las filas 1 a 151 a los valores del archivo, así que pisa los cambios que hayas hecho en esos alimentos. El `03` hace lo mismo con las filas 152 a 183.
 
 ## 3. Verifica
 
@@ -31,7 +32,7 @@ En una consulta nueva ejecuta:
 select count(*) from public.alimentos;
 ```
 
-Debe salir **151** (115 alimentos y 36 platos).
+Debe salir **183** (115 alimentos y 68 platos y bebidas).
 
 ## 4. Crea tu usuario
 

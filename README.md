@@ -63,7 +63,7 @@ La clave **secreta** (`sb_secret_...` o `service_role`) se salta RLS: no la pong
 
 1. **El modelo** mira la foto y devuelve hasta 8 alimentos: nombre, fila de la tabla que coincide, gramos, preparación y su propio estimado.
 2. **Objeto de referencia**: el modelo recibe las medidas reales del objeto (tenedor, cuchara, tarjeta, moneda) y lo usa como escala. Mide el tuyo y corrige las medidas.
-3. **Tabla** (115 alimentos y 36 platos): si hay coincidencia, el servidor calcula con los valores de la tabla y no con los del modelo.
+3. **Tabla** (115 alimentos y 68 platos y bebidas): si hay coincidencia, el servidor calcula con los valores de la tabla y no con los del modelo.
    - Alimentos: valor por 100 g × gramos ÷ 100.
    - Platos: valor por porción × gramos ÷ gramos de la porción.
 4. **Carne o pescado crudo en la tabla** que en la foto se ve cocido o frito: se multiplica por **1.3**, porque al cocinarse pierde agua y cada gramo concentra más.

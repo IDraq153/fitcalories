@@ -150,3 +150,35 @@ plato,Leche asada,1 porción,150,153,230,7,32,8,porcion,EST
 plato,Mazamorra morada,1 taza,200,110,220,1,52,1,porcion,EST
 plato,Alfajor,1 unidad,50,440,220,3,32,9,porcion,EST
 plato,Chicha morada,1 vaso (250 ml),250,48,120,0,30,0,porcion,EST
+plato,Refresco de maracuyá (con azúcar),1 vaso (250 ml),250,43,107,0.7,27.0,0.2,porcion,EST
+plato,Refresco de maracuyá (poco azúcar),1 vaso (250 ml),250,27,68,0.7,17.0,0.2,porcion,EST
+plato,Refresco de maracuyá (con stevia),1 vaso (250 ml),250,12,29,0.7,7.0,0.2,porcion,EST
+plato,Limonada (con azúcar),1 vaso (250 ml),250,34,84,0.1,22.4,0.1,porcion,EST
+plato,Limonada (poco azúcar),1 vaso (250 ml),250,18,46,0.1,12.4,0.1,porcion,EST
+plato,Limonada (con stevia),1 vaso (250 ml),250,3,7,0.1,2.4,0.1,porcion,EST
+plato,Refresco de cebada (con azúcar),1 vaso (250 ml),250,36,91,0.3,24.0,0.0,porcion,EST
+plato,Refresco de cebada (poco azúcar),1 vaso (250 ml),250,21,53,0.3,14.0,0.0,porcion,EST
+plato,Refresco de cebada (con stevia),1 vaso (250 ml),250,6,14,0.3,4.0,0.0,porcion,EST
+plato,Refresco de piña (con azúcar),1 vaso (250 ml),250,39,97,0.2,25.9,0.1,porcion,EST
+plato,Refresco de piña (poco azúcar),1 vaso (250 ml),250,24,59,0.2,15.9,0.1,porcion,EST
+plato,Refresco de piña (con stevia),1 vaso (250 ml),250,8,20,0.2,5.9,0.1,porcion,EST
+plato,Refresco de manzana (con azúcar),1 vaso (250 ml),250,43,107,0.2,28.8,0.1,porcion,EST
+plato,Refresco de manzana (poco azúcar),1 vaso (250 ml),250,28,69,0.2,18.8,0.1,porcion,EST
+plato,Refresco de manzana (con stevia),1 vaso (250 ml),250,12,30,0.2,8.8,0.1,porcion,EST
+plato,Emoliente (con azúcar),1 vaso (250 ml),250,42,105,0.7,25.5,0.9,porcion,EST
+plato,Emoliente (poco azúcar),1 vaso (250 ml),250,26,66,0.7,15.5,0.9,porcion,EST
+plato,Emoliente (con stevia),1 vaso (250 ml),250,11,27,0.7,5.5,0.9,porcion,EST
+plato,Chicha morada (poco azúcar),1 vaso (250 ml),250,32,79,0.0,20.0,0.0,porcion,EST
+plato,Chicha morada (con stevia),1 vaso (250 ml),250,16,40,0.0,10.0,0.0,porcion,EST
+plato,Ponche de habas con leche (con azúcar),1 vaso (250 ml),250,90,226,8.9,37.6,4.9,porcion,EST
+plato,Ponche de habas con leche (poco azúcar),1 vaso (250 ml),250,75,187,8.9,27.6,4.9,porcion,EST
+plato,Ponche de habas con leche (con stevia),1 vaso (250 ml),250,59,148,8.9,17.6,4.9,porcion,EST
+plato,Bebida de quinua con manzana (con azúcar),1 vaso (250 ml),250,60,150,2.2,35.8,0.9,porcion,EST
+plato,Bebida de quinua con manzana (poco azúcar),1 vaso (250 ml),250,44,111,2.2,25.8,0.9,porcion,EST
+plato,Bebida de quinua con manzana (con stevia),1 vaso (250 ml),250,29,73,2.2,15.8,0.9,porcion,EST
+plato,Quaker de avena con manzana (con azúcar),1 vaso (250 ml),250,59,147,2.1,36.7,0.6,porcion,EST
+plato,Quaker de avena con manzana (poco azúcar),1 vaso (250 ml),250,44,109,2.1,26.7,0.6,porcion,EST
+plato,Quaker de avena con manzana (con stevia),1 vaso (250 ml),250,28,70,2.1,16.7,0.6,porcion,EST
+plato,Quaker de avena con leche (con azúcar),1 vaso (250 ml),250,83,208,6.1,36.8,5.2,porcion,EST
+plato,Quaker de avena con leche (poco azúcar),1 vaso (250 ml),250,68,169,6.1,26.8,5.2,porcion,EST
+plato,Quaker de avena con leche (con stevia),1 vaso (250 ml),250,52,130,6.1,16.8,5.2,porcion,EST

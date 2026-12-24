@@ -13,7 +13,7 @@ describe('tabla de alimentos', () => {
         expect(Number.isFinite(n)).toBe(true)
       }
     })
-    expect(FOODS.filter((f) => f.tipo === 'plato')).toHaveLength(36)
+    expect(FOODS.filter((f) => f.tipo === 'plato')).toHaveLength(68)
   })
 })
 
@@ -47,5 +47,11 @@ describe('cálculo', () => {
   })
   it('busca sin tildes', () => {
     expect(searchFoods('aji gallina').map((f) => f.nombre)).toContain('Ají de gallina con arroz y papa')
+  })
+  it('encuentra las bebidas y cada una es un vaso de 250', () => {
+    expect(searchFoods('maracuya stevia').map((f) => f.nombre)).toContain('Refresco de maracuyá (con stevia)')
+    expect(searchFoods('quaker')).toHaveLength(6)
+    const ponche = searchFoods('ponche habas poco')[0]!
+    expect(itemFromFood(ponche, ponche.porcion_g)).toMatchObject({ gramos: 250, kcal: ponche.kcal_porcion })
   })
 })
