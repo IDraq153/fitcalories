@@ -1,0 +1,7 @@
+{
+  "name": "pruebas-sql-calorias",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node prueba.mjs" },
+  "devDependencies": { "@electric-sql/pglite": "^0.3.0" }
+}

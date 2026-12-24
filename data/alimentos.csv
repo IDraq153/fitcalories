@@ -1,0 +1,152 @@
+tipo,nombre,estado,porcion_g,kcal_100g,kcal_porcion,proteina_g,carbohidratos_g,grasa_g,base,fuente
+alimento,Arroz blanco,crudo,100,358,358,7.8,77.6,0.7,100g,TPCA
+alimento,Arroz blanco,cocido,100,115,115,2.4,25.2,0.1,100g,TPCA
+alimento,Quinua,cruda,100,351,351,13.6,66.6,5.8,100g,TPCA
+alimento,Quinua,cocida,100,89,89,2.8,16.3,1.3,100g,TPCA
+alimento,Avena en hojuelas,cruda,100,333,333,13.3,72.2,4.0,100g,TPCA
+alimento,Fideo o tallarín,crudo,100,337,337,9.4,77.7,0.2,100g,TPCA
+alimento,Tallarín,sancochado,100,90,90,3.1,21.3,0.0,100g,TPCA
+alimento,Choclo (grano),crudo,100,104,104,3.3,27.8,0.8,100g,TPCA
+alimento,Cancha,tostada,100,342,342,6.7,79.8,2.7,100g,TPCA
+alimento,Pan francés,listo,100,277,277,8.4,62.9,0.2,100g,TPCA
+alimento,Pan de yema,listo,100,321,321,9.4,55.4,8.1,100g,TPCA
+alimento,Papa blanca,sancochada,100,86,86,1.7,20.0,0.1,100g,USDA
+alimento,Papa amarilla,sancochada,100,100,100,2.0,23.0,0.1,100g,EST
+alimento,Papa frita (tipo pollería),frita,100,312,312,3.4,41.4,14.7,100g,USDA
+alimento,Camote,sancochado,100,76,76,1.4,17.7,0.1,100g,USDA
+alimento,Yuca,cruda,100,160,160,1.4,38.1,0.3,100g,USDA
+alimento,Yuca,sancochada,100,120,120,1.0,29.0,0.2,100g,EST
+alimento,Avena en hojuelas,cocida,100,54,54,1.3,10.9,0.5,100g,TPCA
+alimento,Arroz integral,cocido,100,112,112,2.3,23.5,0.8,100g,USDA
+alimento,Puré de papa con leche y mantequilla,listo,100,113,113,1.9,16.8,4.2,100g,USDA
+alimento,Pan integral,listo,100,247,247,13.0,41.3,3.4,100g,USDA
+alimento,Pan de molde blanco,listo,100,266,266,7.6,49.4,3.3,100g,USDA
+alimento,Galleta de soda,lista,100,421,421,9.5,74.0,8.6,100g,USDA
+alimento,Kiwicha,cocida,100,102,102,3.8,18.7,1.6,100g,USDA
+alimento,Harina de trigo,cruda,100,364,364,10.3,76.3,1.0,100g,USDA
+alimento,Hojuelas de maíz (cereal),listas,100,357,357,7.5,84.0,0.4,100g,USDA
+alimento,Lentejas,cocidas,100,116,116,9.0,20.1,0.4,100g,USDA
+alimento,"Frejol (canario, panamito)",cocido,100,127,127,8.7,22.8,0.5,100g,USDA
+alimento,Garbanzo,cocido,100,164,164,8.9,27.4,2.6,100g,USDA
+alimento,Pallar,cocido,100,115,115,7.8,20.9,0.4,100g,USDA
+alimento,Arveja partida,cocida,100,118,118,8.3,21.1,0.4,100g,USDA
+alimento,Arveja verde,cocida,100,84,84,5.4,15.6,0.2,100g,USDA
+alimento,Habas,cocidas,100,110,110,7.6,19.7,0.4,100g,USDA
+alimento,Frejol negro,cocido,100,132,132,8.9,23.7,0.5,100g,USDA
+alimento,Soya,cocida,100,172,172,18.2,8.4,9.0,100g,USDA
+alimento,"Pollo, pulpa",crudo,100,119,119,21.4,0.0,3.1,100g,TPCA
+alimento,Pechuga de pollo sin piel,cocida,100,165,165,31.0,0.0,3.6,100g,USDA
+alimento,Pollo con piel,asado,100,239,239,27.3,0.0,13.6,100g,USDA
+alimento,"Res, pulpa",cruda,100,105,105,21.3,0.0,1.6,100g,TPCA
+alimento,Cerdo sin hueso,crudo,100,198,198,14.4,0.1,15.1,100g,TPCA
+alimento,Hígado de res,crudo,100,140,140,20.0,3.3,4.6,100g,TPCA
+alimento,Bonito,crudo,100,138,138,23.4,0.0,4.2,100g,TPCA
+alimento,Jurel,crudo,100,120,120,19.7,0.0,4.0,100g,TPCA
+alimento,Caballa,cruda,100,127,127,19.5,0.0,4.9,100g,TPCA
+alimento,Perico,crudo,100,91,91,20.5,0.0,0.4,100g,TPCA
+alimento,Pota,cruda,100,91,91,16.0,3.1,1.1,100g,TPCA
+alimento,Huevo de gallina,crudo,100,143,143,12.6,0.7,9.5,100g,USDA
+alimento,Huevo de gallina,sancochado,100,155,155,12.6,1.1,10.6,100g,USDA
+alimento,Huevo de gallina,frito,100,196,196,13.6,0.8,14.8,100g,USDA
+alimento,Carne molida de res (80/20),cruda,100,254,254,17.2,0.0,20.0,100g,USDA
+alimento,Muslo de pollo con piel,crudo,100,221,221,15.5,0.0,17.3,100g,USDA
+alimento,Atún en lata en agua,escurrido,100,116,116,25.5,0.0,0.8,100g,USDA
+alimento,Atún en lata en aceite,escurrido,100,198,198,29.1,0.0,8.2,100g,USDA
+alimento,Salmón,crudo,100,208,208,20.4,0.0,13.4,100g,USDA
+alimento,Langostino o camarón,crudo,100,85,85,20.1,0.0,0.5,100g,USDA
+alimento,Tocino,frito,100,541,541,37.0,1.4,42.0,100g,USDA
+alimento,Leche entera,líquida,100,61,61,3.2,4.8,3.3,100g,USDA
+alimento,Leche evaporada entera,sin diluir,100,134,134,6.8,10.0,7.6,100g,USDA
+alimento,Queso fresco,listo,100,299,299,18.1,3.0,23.8,100g,USDA
+alimento,Yogur natural entero,listo,100,61,61,3.5,4.7,3.3,100g,USDA
+alimento,Leche descremada,líquida,100,34,34,3.4,5.0,0.1,100g,USDA
+alimento,Queso mozzarella,listo,100,300,300,22.2,2.2,22.4,100g,USDA
+alimento,Manjar blanco,listo,100,315,315,6.8,55.4,7.4,100g,USDA
+alimento,Tomate,crudo,100,15,15,0.8,4.3,0.2,100g,TPCA
+alimento,"Cebolla (blanca, vale para roja)",cruda,100,24,24,0.9,7.4,0.1,100g,TPCA
+alimento,Zanahoria,cruda,100,19,19,1.0,7.6,0.3,100g,TPCA
+alimento,Lechuga,cruda,100,12,12,1.5,3.9,0.2,100g,TPCA
+alimento,Brócoli,crudo,100,32,32,3.9,4.0,1.3,100g,TPCA
+alimento,Zapallo loche,crudo,100,58,58,2.6,16.2,0.2,100g,TPCA
+alimento,Ají amarillo,fresco,100,39,39,0.9,8.8,0.7,100g,TPCA
+alimento,Ajo,crudo,100,121,121,5.6,30.4,0.8,100g,TPCA
+alimento,Limón (jugo),jugo,100,28,28,0.5,9.7,0.2,100g,TPCA
+alimento,Pepino,crudo,100,15,15,0.7,3.6,0.1,100g,USDA
+alimento,Pimiento rojo,crudo,100,31,31,1.0,6.0,0.3,100g,USDA
+alimento,Rocoto (ají picante),crudo,100,40,40,1.9,8.8,0.4,100g,USDA
+alimento,Espinaca,cruda,100,23,23,2.9,3.6,0.4,100g,USDA
+alimento,Vainita,cruda,100,31,31,1.8,7.0,0.2,100g,USDA
+alimento,Coliflor,cruda,100,25,25,1.9,5.0,0.3,100g,USDA
+alimento,Betarraga,cruda,100,43,43,1.6,9.6,0.2,100g,USDA
+alimento,Apio,crudo,100,16,16,0.7,3.0,0.2,100g,USDA
+alimento,Champiñón,crudo,100,22,22,3.1,3.3,0.3,100g,USDA
+alimento,Col o repollo,cruda,100,25,25,1.3,5.8,0.1,100g,USDA
+alimento,Plátano de seda,crudo,100,74,74,1.5,21.0,0.3,100g,TPCA
+alimento,Plátano bellaco,crudo,100,102,102,1.3,29.5,0.1,100g,TPCA
+alimento,Mango,crudo,100,54,54,0.4,15.9,0.2,100g,TPCA
+alimento,Papaya,cruda,100,25,25,0.4,8.2,0.1,100g,TPCA
+alimento,Palta,cruda,100,130,130,1.7,5.6,12.5,100g,TPCA
+alimento,Manzana nacional,cruda,100,50,50,0.3,14.6,0.1,100g,TPCA
+alimento,Naranja,cruda,100,31,31,0.6,10.1,0.2,100g,TPCA
+alimento,Mandarina,cruda,100,29,29,0.6,8.6,0.3,100g,TPCA
+alimento,Piña,cruda,100,33,33,0.4,9.8,0.2,100g,TPCA
+alimento,Fresa,cruda,100,34,34,0.7,8.9,0.8,100g,TPCA
+alimento,Uvas,crudas,100,69,69,0.7,18.1,0.2,100g,USDA
+alimento,Sandía,cruda,100,30,30,0.6,7.6,0.2,100g,USDA
+alimento,Melón,crudo,100,34,34,0.8,8.2,0.2,100g,USDA
+alimento,Pera,cruda,100,57,57,0.4,15.2,0.1,100g,USDA
+alimento,Durazno,crudo,100,39,39,0.9,9.5,0.3,100g,USDA
+alimento,Arándanos,crudos,100,57,57,0.7,14.5,0.3,100g,USDA
+alimento,Maracuyá (pulpa),cruda,100,97,97,2.2,23.4,0.7,100g,USDA
+alimento,Chirimoya,cruda,100,75,75,1.6,17.7,0.7,100g,USDA
+alimento,Aguaymanto,crudo,100,53,53,1.9,11.2,0.7,100g,USDA
+alimento,Aceite vegetal,líquido,100,884,884,0.0,0.0,100.0,100g,TPCA
+alimento,Maní,crudo,100,559,559,24.1,17.7,48.2,100g,TPCA
+alimento,Azúcar,—,100,387,387,0.0,100.0,0.0,100g,USDA
+alimento,Mayonesa,—,100,680,680,1.0,0.6,74.9,100g,USDA
+alimento,Mantequilla,—,100,717,717,0.9,0.1,81.1,100g,USDA
+alimento,Maní,sancochado,100,374,374,15.9,21.9,27.5,100g,TPCA
+alimento,Nueces,crudas,100,654,654,15.2,13.7,65.2,100g,USDA
+alimento,Miel de abeja,—,100,304,304,0.3,82.4,0.0,100g,USDA
+alimento,Mermelada,—,100,278,278,0.4,68.9,0.1,100g,USDA
+alimento,Chocolate con leche,—,100,535,535,7.7,59.4,29.7,100g,USDA
+alimento,Kétchup,—,100,101,101,1.0,27.4,0.1,100g,USDA
+alimento,Gaseosa tipo cola,líquida,100,37,37,0.0,9.6,0.0,100g,USDA
+alimento,Jugo de naranja,natural,100,45,45,0.7,10.4,0.2,100g,USDA
+alimento,Cerveza,líquida,100,43,43,0.5,3.6,0.0,100g,USDA
+plato,Pollo a la brasa 1/4 con papas y ensalada,1/4 de pollo,500,230,1150,55,75,65,porcion,EST
+plato,Tacu tacu con bistec,1 plato,450,200,900,40,100,36,porcion,EST
+plato,Jalea mixta,1 plato,400,225,900,45,80,44,porcion,EST
+plato,Carapulcra con sopa seca,1 plato,500,180,900,35,110,35,porcion,EST
+plato,Seco de res con frejoles y arroz,1 plato,500,170,850,45,100,28,porcion,EST
+plato,Pescado frito con arroz y yuca,1 plato,500,170,850,40,95,34,porcion,EST
+plato,Salchipapa,1 porción,350,243,850,20,80,50,porcion,EST
+plato,Lomo saltado con arroz y papas fritas,1 plato,450,178,800,38,85,30,porcion,EST
+plato,Ají de gallina con arroz y papa,1 plato,450,178,800,35,80,38,porcion,EST
+plato,Tallarines verdes con bistec,1 plato,450,178,800,40,85,32,porcion,EST
+plato,Arroz tapado,1 plato,450,167,750,30,95,26,porcion,EST
+plato,Arroz con pollo (1 presa),1 plato,450,156,700,35,90,22,porcion,EST
+plato,Rocoto relleno con pastel de papa,1 rocoto y 1 porción,400,175,700,30,45,42,porcion,EST
+plato,Arroz chaufa de pollo,1 plato,400,162,650,25,90,20,porcion,EST
+plato,Estofado de pollo con arroz,1 plato,450,144,650,35,80,20,porcion,EST
+plato,Pan con chicharrón y camote,1 sánguche,250,240,600,25,50,32,porcion,EST
+plato,Sudado de pescado con arroz,1 plato,500,120,600,40,75,14,porcion,EST
+plato,Olluquito con charqui y arroz,1 plato,450,133,600,25,85,18,porcion,EST
+plato,Cau cau con arroz,1 plato,450,133,600,25,80,20,porcion,EST
+plato,Sopa criolla,1 plato hondo,600,92,550,25,50,28,porcion,EST
+plato,Anticuchos con papa y choclo,2 palitos,300,167,500,35,40,22,porcion,EST
+plato,Causa limeña de pollo o atún,1 tajada,250,180,450,15,50,20,porcion,EST
+plato,Caldo de gallina,1 plato hondo,600,75,450,35,35,18,porcion,EST
+plato,Picarones con miel,4 unidades,200,225,450,5,80,12,porcion,EST
+plato,Butifarra (pan con jamón del país),1 sánguche,200,225,450,20,45,21,porcion,EST
+plato,Tamal de cerdo,1 unidad,200,225,450,15,45,23,porcion,EST
+plato,Ceviche de pescado con camote y choclo,1 plato,400,100,400,35,45,6,porcion,EST
+plato,Papa a la huancaína,2 papas con salsa,250,160,400,10,40,22,porcion,EST
+plato,Suspiro a la limeña,1 copa,120,333,400,8,62,13,porcion,EST
+plato,Choclo con queso,1 choclo y 1 tajada,250,152,380,15,50,14,porcion,EST
+plato,Solterito de queso,1 plato,300,117,350,15,35,17,porcion,EST
+plato,Arroz con leche,1 taza,200,150,300,7,55,6,porcion,EST
+plato,Leche asada,1 porción,150,153,230,7,32,8,porcion,EST
+plato,Mazamorra morada,1 taza,200,110,220,1,52,1,porcion,EST
+plato,Alfajor,1 unidad,50,440,220,3,32,9,porcion,EST
+plato,Chicha morada,1 vaso (250 ml),250,48,120,0,30,0,porcion,EST
