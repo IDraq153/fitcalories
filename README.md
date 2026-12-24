@@ -70,6 +70,8 @@ La clave **secreta** (`sb_secret_...` o `service_role`) se salta RLS: no la pong
 5. **Sin coincidencia** (o fila incompleta): se usa el estimado del modelo. Lo mismo para un macro que falte en la tabla.
 6. **Confianza** (alta, media o baja): la propone el modelo, pero el servidor la baja a **baja** si no indicaste objeto, si el objeto no se ve en la foto o si no se encontró comida.
 
+La pestaña **Plan** (metas, entreno y sugerencias) está explicada en [docs/plan.md](docs/plan.md).
+
 ## Privacidad
 
 - En la **capa gratuita de Gemini**, Google puede usar lo que envías (tus fotos) para mejorar sus productos, y revisores humanos pueden leerlo. Google pide no enviar información sensible o personal ([términos](https://ai.google.dev/gemini-api/terms)).
@@ -88,7 +90,7 @@ Son **estimaciones**, no mediciones. Una foto no muestra el aceite, el azúcar n
 |---|---|
 | raíz y `src/` | Frontend (Vite + React + TypeScript), publicado con GitHub Actions. Configuración pública en `src/config.ts` |
 | `apps-script/` | `Code.gs`, `Modelos.gs`, `appsscript.json` y pruebas |
-| `supabase/` | `01_esquema.sql`, `02_alimentos.sql`, su generador y pruebas |
+| `supabase/` | `01_esquema.sql`, `02_alimentos.sql`, `03_bebidas.sql`, `04_plan.sql`, su generador y pruebas |
 | `public/`, `scripts/`, `data/` | Íconos, scripts de generación y `alimentos.csv` |
 | `.github/workflows/` | Publicación en GitHub Pages |
 | `docs/` | Guías paso a paso |

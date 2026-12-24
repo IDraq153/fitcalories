@@ -11,6 +11,8 @@ import { createIdbMeals } from './mealsIdb'
 import { createSupabaseMeals } from './mealsSupabase'
 import { createLocalReferences } from './referencesLocal'
 import { createSupabaseReferences } from './referencesSupabase'
+import { createPlanStore, type PlanStore } from './planStore'
+import { createPlanSupabase } from './planSupabase'
 import { createRunner } from './supabaseQuery'
 import type { Analyzer, AuthService, MealRepository, ReferenceStore } from './types'
 
@@ -21,6 +23,7 @@ interface Services {
   meals: MealRepository
   references: ReferenceStore
   analyzer: Analyzer
+  plan: PlanStore
   /** No existe en modo de prueba: todo vive en el teléfono. */
   offline?: Offline
 }
@@ -30,6 +33,7 @@ function demo(): Services {
     auth: demoAuth,
     meals: createIdbMeals(),
     references: createLocalReferences(localStorage),
+    plan: createPlanStore({ storage: localStorage, userId: () => 'demo' }),
     analyzer: createDemoAnalyzer({
       // Para pruebas: localStorage['lc-demo-caso'] = 'ok' | 'sin_referencia' | 'error'
       forced: () => (localStorage.getItem('lc-demo-caso') as DemoCase | null) ?? undefined,
@@ -55,7 +59,8 @@ function connected(): Services {
     references,
     userId: auth.userId,
   })
-  return { auth, references, analyzer, offline, meals: offline.meals }
+  const plan = createPlanStore({ storage: localStorage, userId: auth.userId, remote: createPlanSupabase(client, run) })
+  return { auth, references, analyzer, offline, plan, meals: offline.meals }
 }
 
-export const { auth, meals, references, analyzer, offline }: Services = isDemo ? demo() : connected()
+export const { auth, meals, references, analyzer, offline, plan }: Services = isDemo ? demo() : connected()

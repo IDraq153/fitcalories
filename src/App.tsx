@@ -1,20 +1,22 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Camera, ChartColumn, LogOut, Ruler } from 'lucide-react'
+import { Camera, ChartColumn, LogOut, Ruler, Target } from 'lucide-react'
 import { CaptureFlow } from './components/CaptureFlow'
 import { History } from './components/History'
 import { Login } from './components/Login'
+import { Plan, type PlanView } from './components/Plan'
 import { References } from './components/References'
 import { usePending } from './components/usePending'
 import { dayKey } from './lib/date'
 import { messageOf } from './lib/errors'
-import { auth, isDemo, offline, references } from './services'
+import { auth, isDemo, offline, plan, references } from './services'
 import type { SessionState } from './services/types'
 
-type Tab = 'registrar' | 'historial' | 'objetos'
+type Tab = 'registrar' | 'historial' | 'plan' | 'objetos'
 
 const TABS = [
   { id: 'registrar', label: 'Registrar', icon: Camera },
   { id: 'historial', label: 'Historial', icon: ChartColumn },
+  { id: 'plan', label: 'Plan', icon: Target },
   { id: 'objetos', label: 'Objetos', icon: Ruler },
 ] as const
 
@@ -28,6 +30,7 @@ export default function App() {
     const run = () => {
       if (document.visibilityState !== 'visible') return
       references.sync?.()
+      plan.sync()
       queue.sync()
     }
     const unsubscribe = auth.subscribe((s) => s.status === 'signed_in' && !s.expired && run())
@@ -113,6 +116,8 @@ function Shell() {
   const [tab, setTab] = useState<Tab>('registrar')
   const [day, setDay] = useState(() => dayKey(new Date()))
 
+  const [planView, setPlanView] = useState<PlanView>('hoy')
+
   const go = (next: Tab) => {
     if (next === 'historial' && tab !== 'historial') setDay(dayKey(new Date()))
     setTab(next)
@@ -140,6 +145,7 @@ function Shell() {
           />
         </div>
         {tab === 'historial' && <History day={day} onDay={setDay} />}
+        {tab === 'plan' && <Plan view={planView} onView={setPlanView} />}
         {tab === 'objetos' && <References />}
       </main>
       <nav className="tabs">

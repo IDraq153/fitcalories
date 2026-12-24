@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Repeat, RotateCcw, UtensilsCrossed } from 'l
 import { addDays, dayKey, dayLabel, fromDayKey, groupByDay, timeLabel, weekOf } from '../lib/date'
 import { isRetryable, messageOf } from '../lib/errors'
 import { totals } from '../lib/nutrition'
+import { metasDelDia } from '../lib/plan'
 import { repeatMeal } from '../lib/repeat'
 import type { Meal } from '../lib/types'
 import { offline, meals as repo } from '../services'
@@ -10,6 +11,7 @@ import type { Pending } from '../services/offlineStore'
 import { MacroBar } from './MacroBar'
 import { PendingList } from './PendingList'
 import { usePending } from './usePending'
+import { usePlan } from './usePlan'
 import { MealEditor, TIPOS } from './MealEditor'
 import { WeekChart } from './WeekChart'
 
@@ -22,6 +24,7 @@ export function History({ day, onDay }: { day: string; onDay: (day: string) => v
   const [stale, setStale] = useState(false)
   const [reviewing, setReviewing] = useState<Pending | null>(null)
   const pending = usePending()
+  const { perfil, entrenos } = usePlan()
   const today = dayKey(new Date())
   const week = weekOf(day)
   const [first] = week
@@ -135,6 +138,8 @@ export function History({ day, onDay }: { day: string; onDay: (day: string) => v
   const byDay = groupByDay(list ?? [])
   const dayMeals = byDay.get(day) ?? []
   const sum = totals(dayMeals)
+  // Solo hoy: las metas de días pasados no se guardan.
+  const quedan = perfil && list && day === today ? metasDelDia(perfil, entrenos.filter((e) => dayKey(e.fecha) === today)).kcal - sum.kcal : null
 
   return (
     <section>
@@ -150,6 +155,7 @@ export function History({ day, onDay }: { day: string; onDay: (day: string) => v
       <p className="total center">
         <b data-testid="day-kcal">{sum.kcal}</b> kcal
       </p>
+      {quedan !== null && <p className="note center">{quedan >= 0 ? `Te quedan ${quedan} kcal` : `${-quedan} kcal sobre tu meta`}</p>}
       <MacroBar value={sum} />
       {uncounted > 0 && <p className="note center">{uncounted === 1 ? '1 foto pendiente sin contar' : `${uncounted} fotos pendientes sin contar`}</p>}
       <PendingList
