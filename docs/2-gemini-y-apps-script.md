@@ -43,9 +43,12 @@ En **Configuración del proyecto**, baja a **Propiedades del script** (Script Pr
 | `SUPABASE_CLAVE_PUBLICA` | Sí | La clave publicable `sb_publishable_...` |
 | `CORREOS_PERMITIDOS` | No, pero recomendada | Tu correo de la app. Si son varios, sepáralos con comas |
 | `MODELO` | No | Déjala sin crear: usa `gemini-3.8-flash` |
+| `MODELO_RESPALDO` | No | Solo Gemini. Modelos de respaldo separados por comas. Sin ella: `gemini-3.6-flash,gemini-3.5-flash-lite` |
 | `LIMITE_DIARIO` | No | Fotos por usuario y día. Sin ella son 50 |
 
 El script crea solo las propiedades que empiezan con `USO_`. Son el contador del día; no las toques.
+
+Si el modelo principal está saturado o falla (estados 429, 500, 502, 503, 504 o 529), el script prueba los de respaldo en orden y puede repetir el último una vez. Pasados unos 45 segundos ya no empieza otro intento. Cuando responde un respaldo, la app muestra el aviso «Se usó un modelo de respaldo; revisa las porciones.» Cada intento queda en **Ejecuciones** con el modelo y el estado.
 
 Si usaras Claude, `CLAVE_API` sería una clave de Anthropic y, sin `MODELO`, el script usa `claude-opus-5-6`.
 
@@ -68,7 +71,7 @@ Configuración completa. Supabase respondió con estado 200.
 - Si dice `Falta configurar en el servidor: ...`, corrige esas propiedades.
 - Si el estado no es 200, revisa la URL y la clave publicable, y que el proyecto no esté pausado.
 
-Esta revisión **no** prueba la clave de Gemini; eso lo sabrás al analizar la primera foto.
+Esta revisión **no** prueba la clave de Gemini. Para eso, elige la función **probarProveedor** y pulsa **Ejecutar**: en el registro deben salir el modelo que respondió y `OK`.
 
 ## 6. Publica como aplicación web
 
@@ -118,6 +121,7 @@ El script responde con un código de error y un aviso.
 | `imagen_muy_grande` | La foto pesa demasiado | Toma otra o usa una más liviana |
 | `limite_diario` | Llegaste al máximo de fotos del día | Espera a mañana (hora de Lima) o sube `LIMITE_DIARIO` |
 | `modelo_error` | El modelo está saturado, sin cuota o no respondió bien; el servidor está ocupado; o no se pudo verificar tu sesión | Intenta en un rato. Si siempre falla, abre **Ejecuciones** (Executions) en Apps Script y busca el estado que devolvió el proveedor; revisa tu cuota en AI Studio |
+| Aviso "El servicio de análisis falló (código N)" o cualquier duda sobre Gemini | El proveedor rechazó la solicitud; el aviso solo trae el código HTTP | En el editor abre `Code.gs`, elige **probarProveedor** y pulsa **Ejecutar**. Gasta una solicitud de la cuota, sin usar tus fotos ni el contador del día. Sale el modelo que respondió y `OK`, o una línea por intento con `estado`, `status`, `reason` y `message`. Si cambiaste el código, además [publica una **Nueva versión**](#cómo-actualizar-el-código-sin-cambiar-la-url): la app sigue usando la versión anterior hasta que lo hagas |
 
 Si la tabla de alimentos está vacía no sale error: la app avisa que usó solo el estimado del modelo. Ejecuta `02_alimentos.sql`.
 

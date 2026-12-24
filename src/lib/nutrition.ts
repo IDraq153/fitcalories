@@ -51,6 +51,29 @@ export function withGrams(item: MealItem, gramos: number): MealItem {
   }
 }
 
+export const MAX_CANTIDAD = 20
+
+/** Siguiente cantidad: ½, 1, 2, 3 … */
+export const stepQty = (qty: number, dir: 1 | -1) => (dir > 0 ? Math.min(MAX_CANTIDAD, qty < 1 ? 1 : qty + 1) : qty <= 1 ? 0.5 : qty - 1)
+
+export const qtyLabel = (qty: number) => `×${qty === 0.5 ? '½' : qty}`
+
+/** `qty` veces el ítem de una unidad. Siempre se calcula desde la base, para no acumular redondeos. */
+export function scaleItem(base: MealItem, qty: number): MealItem {
+  if (qty === 1) return base
+  const gramos = clampGrams(base.gramos * qty)
+  // Si se llega al tope de gramos, kcal y macros se frenan en la misma proporción.
+  const k = base.gramos * qty > MAX_GRAMOS ? MAX_GRAMOS / base.gramos : qty
+  return {
+    ...base,
+    gramos,
+    kcal: Math.round(base.kcal * k),
+    proteina_g: r1(base.proteina_g * k),
+    carbohidratos_g: r1(base.carbohidratos_g * k),
+    grasa_g: r1(base.grasa_g * k),
+  }
+}
+
 /** Ítem elegido por la persona desde la tabla. En un plato servido, la carne va cocida. */
 export function itemFromFood(food: Food, gramos: number): MealItem {
   const meat = isRawMeat(food)

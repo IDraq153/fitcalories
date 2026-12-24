@@ -4,6 +4,7 @@
  *
  * Propiedades: PROVEEDOR ('gemini' | 'claude'), MODELO (opcional), CLAVE_API,
  * SUPABASE_URL, SUPABASE_CLAVE_PUBLICA, CORREOS_PERMITIDOS (opcional),
+ * MODELO_RESPALDO (opcional, solo gemini: modelos separados por comas),
  * LIMITE_DIARIO (opcional, 50 por usuario y día).
  */
 
@@ -14,6 +15,17 @@ const LIMITE_POR_DEFECTO = 50;
 const CACHE_SEGUNDOS = 21600; // 6 horas
 const CACHE_TROZO = 30000; // caracteres; queda bajo los 100 KB por valor
 const FACTOR_COCCION = 1.3;
+// JPEG liso de 32x32 px, solo para probarProveedor.
+const IMAGEN_PRUEBA =
+  '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19i' +
+  'Z2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2Nj' +
+  'Y2NjY2NjY2P/wAARCAAgACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUF' +
+  'BAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVW' +
+  'V1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi' +
+  '4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAEC' +
+  'AxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVm' +
+  'Z2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq' +
+  '8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDcooornNgooooAKKKKACiiigD/2Q==';
 
 // Filas de carne y pescado cuyos valores en la tabla son del alimento CRUDO.
 const CARNES_CRUDAS = [
@@ -51,7 +63,11 @@ function procesar_(e) {
     texto: textoUsuario_(pedido.referencia, catalogo),
     esquema: esquemaRespuesta_()
   });
-  return calcular_(salida, catalogo, pedido.referencia);
+  const resultado = calcular_(salida, catalogo, pedido.referencia);
+  if (config.usoRespaldo) {
+    resultado.aviso = [resultado.aviso, 'Se usó un modelo de respaldo; revisa las porciones.'].filter(Boolean).join(' ');
+  }
+  return resultado;
 }
 
 /* ---------- Utilidades ---------- */
@@ -91,6 +107,7 @@ function leerConfig_() {
   const config = {
     proveedor: leer('PROVEEDOR').toLowerCase(),
     modelo: leer('MODELO'),
+    respaldo: leer('MODELO_RESPALDO').split(',').map(function (m) { return m.trim(); }).filter(Boolean),
     claveApi: leer('CLAVE_API'),
     supabaseUrl: leer('SUPABASE_URL').replace(/\/+$/, ''),
     clavePublica: leer('SUPABASE_CLAVE_PUBLICA'),
@@ -123,6 +140,27 @@ function revisarConfiguracion() {
     console.log('Configuración completa. Supabase respondió con estado ' + r.getResponseCode() + '.');
   } catch (err) {
     console.log(err && err.aviso ? err.aviso : 'No se pudo conectar con Supabase.');
+  }
+}
+
+/**
+ * Ejecutar a mano desde el editor: envía al proveedor un pedido real con una imagen de prueba.
+ * No usa datos de usuarios, Supabase ni el contador diario. Gasta una solicitud de la cuota.
+ */
+function probarProveedor() {
+  try {
+    const config = leerConfig_();
+    const salida = llamarModelo_(config, {
+      imagen: IMAGEN_PRUEBA,
+      mime: 'image/jpeg',
+      sistema: instruccionSistema_(),
+      texto: textoUsuario_(null, []),
+      esquema: esquemaRespuesta_()
+    });
+    calcular_(salida, [], null);
+    console.log('OK');
+  } catch (err) {
+    console.log(err && err.aviso ? err.aviso : 'Error interno: ' + (err && err.name ? err.name : 'desconocido'));
   }
 }
 

@@ -3,12 +3,14 @@ import { Camera, ChevronLeft, CloudOff, Image as ImageIcon, RotateCcw } from 'lu
 import { dayKey, mealTypeFor } from '../lib/date'
 import { prepareImage } from '../lib/image'
 import { AppError, isRetryable } from '../lib/errors'
+import { repeatMeal } from '../lib/repeat'
 import { DEFAULT_REFERENCES, isCoin, shortMm } from '../lib/reference'
 import type { Meal, ReferenceObject, TipoComida } from '../lib/types'
 import { analyzer, auth, meals, offline, references as store } from '../services'
 import { analyzeMeal, type AnalysisInput } from '../services/analyze'
 import { MealEditor, TipoPicker } from './MealEditor'
 import { PhotoTips } from './PhotoTips'
+import { RecentMeals } from './RecentMeals'
 import { RefIcon } from './RefIcon'
 
 type Step =
@@ -17,7 +19,7 @@ type Step =
   | { name: 'analizando'; preview: string }
   | { name: 'pendiente'; clientId: string; preview: string; tipo: TipoComida; offline: boolean; limit: boolean }
   | { name: 'error'; error: AppError; file: Blob; preview: string }
-  | { name: 'resultado'; meal: Meal; notice: string | null }
+  | { name: 'resultado'; meal: Meal; notice: string | null; repeat?: boolean }
 
 /** `refresh` cambia al cambiar de pestaña, para releer las medidas editadas. */
 export function CaptureFlow({ onSaved, onPending, refresh }: { onSaved: (day: string) => void; onPending: () => void; refresh: string }) {
@@ -133,6 +135,8 @@ export function CaptureFlow({ onSaved, onPending, refresh }: { onSaved: (day: st
         <button className="btn primary big" onClick={() => setStep({ name: 'foto' })}>
           Continuar
         </button>
+        {/* Se vuelve a montar al regresar a la pestaña, para releer las comidas. */}
+        {refresh === 'registrar' && <RecentMeals onRepeat={(meal) => setStep({ name: 'resultado', meal: repeatMeal(meal), notice: null, repeat: true })} />}
       </section>
     )
   }
@@ -261,6 +265,7 @@ export function CaptureFlow({ onSaved, onPending, refresh }: { onSaved: (day: st
       key={step.meal.client_id}
       initial={step.meal}
       notice={step.notice}
+      repeat={step.repeat}
       saveLabel="Guardar comida"
       cancelLabel="Descartar"
       onCancel={restart}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { ChevronRight, Minus, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { messageOf } from '../lib/errors'
-import { totals } from '../lib/nutrition'
+import { qtyLabel, scaleItem, stepQty, totals } from '../lib/nutrition'
 import type { Meal, TipoComida } from '../lib/types'
 import { auth } from '../services'
 import { Confidence } from './Confidence'
@@ -30,6 +30,8 @@ export function TipoPicker({ value, onChange }: { value: TipoComida; onChange: (
 interface Props {
   initial: Meal
   notice?: string | null
+  /** Copia de una comida ya registrada, aún sin guardar. */
+  repeat?: boolean
   saveLabel: string
   onSave: (meal: Meal) => Promise<void>
   onCancel: () => void
@@ -38,15 +40,19 @@ interface Props {
   deleteLabel?: string
 }
 
-export function MealEditor({ initial, notice, saveLabel, onSave, onCancel, cancelLabel, onDelete, deleteLabel = 'Eliminar' }: Props) {
-  const [items, setItems] = useState(() => initial.items.map((item, key) => ({ key, item })))
+export function MealEditor({ initial, notice, repeat, saveLabel, onSave, onCancel, cancelLabel, onDelete, deleteLabel = 'Eliminar' }: Props) {
+  // `base` es una unidad; lo que se muestra y se guarda es base × qty.
+  const [entries, setEntries] = useState(() => initial.items.map((base, key) => ({ key, base, qty: 1 })))
+  const [counting, setCounting] = useState<number | null>(null)
   const [tipo, setTipo] = useState(initial.tipo)
   const [open, setOpen] = useState<number | 'new' | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState('')
+  const items = entries.map((e) => ({ ...e, item: scaleItem(e.base, e.qty) }))
   const sum = totals(items.map((i) => i.item))
   const selected = items.find((i) => i.key === open)
+  const setQty = (key: number, qty: number) => setEntries((list) => list.map((e) => (e.key === key ? { ...e, qty } : e)))
 
   // Al volver a entrar, el error de sesión vencida ya no aplica.
   useEffect(() => auth.subscribe((s) => s.status === 'signed_in' && !s.expired && setError('')), [])
@@ -74,7 +80,8 @@ export function MealEditor({ initial, notice, saveLabel, onSave, onCancel, cance
         </div>
       </div>
 
-      {!initial.referencia_detectada && (
+      {repeat && <p className="note">Copia de una comida anterior: se guardará como nueva, con la hora de ahora.</p>}
+      {!repeat && !initial.referencia_detectada && (
         <p className="warn" role="alert">
           <TriangleAlert size={20} aria-hidden />
           No se detectó el objeto de referencia: las porciones pueden estar mal. Revisa los gramos.
@@ -85,18 +92,50 @@ export function MealEditor({ initial, notice, saveLabel, onSave, onCancel, cance
       <MacroBar value={sum} />
 
       <ul className="list">
-        {items.map(({ key, item }) => (
+        {items.map(({ key, item, qty }) => (
           <li key={key}>
-            <button onClick={() => setOpen(key)}>
-              <span className="name">
-                <span>{item.nombre}</span>
-                <small>
-                  {item.gramos} g <Confidence value={item.confianza} compact />
-                </small>
-              </span>
-              <b>{item.kcal}</b>
-              <ChevronRight size={18} aria-hidden />
-            </button>
+            <div className="split">
+              <button onClick={() => setOpen(key)}>
+                <span className="name">
+                  <span>{item.nombre}</span>
+                  <small>
+                    {item.gramos} g <Confidence value={item.confianza} compact />
+                  </small>
+                </span>
+                <b>{item.kcal}</b>
+                <ChevronRight size={18} aria-hidden />
+              </button>
+              <button
+                className={qty === 1 ? 'side times' : 'side times set'}
+                aria-label={`Cantidad de ${item.nombre}: ${qtyLabel(qty)}`}
+                aria-expanded={counting === key}
+                onClick={() => setCounting(counting === key ? null : key)}
+              >
+                {qtyLabel(qty)}
+              </button>
+            </div>
+            {counting === key && (
+              <div className="qty" role="group" aria-label="Cantidad">
+                <button aria-label="Menos" disabled={qty <= 0.5} onClick={() => setQty(key, stepQty(qty, -1))}>
+                  <Minus size={18} aria-hidden />
+                </button>
+                {[0.5, 1, 2, 3].map((n) => (
+                  <button
+                    key={n}
+                    aria-pressed={qty === n}
+                    onClick={() => {
+                      setQty(key, n)
+                      setCounting(null)
+                    }}
+                  >
+                    {qtyLabel(n)}
+                  </button>
+                ))}
+                <button aria-label="Más" onClick={() => setQty(key, stepQty(qty, 1))}>
+                  <Plus size={18} aria-hidden />
+                </button>
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -135,17 +174,21 @@ export function MealEditor({ initial, notice, saveLabel, onSave, onCancel, cance
           item={selected?.item ?? null}
           onClose={() => setOpen(null)}
           onDone={(item) => {
-            setItems((list) =>
-              selected
-                ? list.map((i) => (i.key === selected.key ? { key: i.key, item } : i))
-                : [...list, { key: Math.max(-1, ...list.map((i) => i.key)) + 1, item }],
-            )
+            const old = selected?.item
+            // Sin cambios en la hoja se conserva la cantidad; con cambios, lo elegido pasa a ser la unidad.
+            if (!old || old.gramos !== item.gramos || old.alimento_id !== item.alimento_id || old.nombre !== item.nombre) {
+              setEntries((list) =>
+                selected
+                  ? list.map((e) => (e.key === selected.key ? { key: e.key, base: item, qty: 1 } : e))
+                  : [...list, { key: Math.max(-1, ...list.map((e) => e.key)) + 1, base: item, qty: 1 }],
+              )
+            }
             setOpen(null)
           }}
           onRemove={
             selected &&
             (() => {
-              setItems((list) => list.filter((i) => i.key !== selected.key))
+              setEntries((list) => list.filter((e) => e.key !== selected.key))
               setOpen(null)
             })
           }

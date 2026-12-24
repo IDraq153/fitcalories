@@ -33,7 +33,7 @@ flowchart LR
 |---|---|
 | PWA (GitHub Pages) | La pantalla que ves en el iPhone |
 | Apps Script | Guarda la clave de la API, valida quién eres, llama al modelo y calcula |
-| Gemini (`gemini-3.8-flash`, capa gratuita) | Reconoce los alimentos y estima los gramos |
+| Gemini (`gemini-3.8-flash`, capa gratuita; respaldo automático a `gemini-3.6-flash` y `gemini-3.5-flash-lite`) | Reconoce los alimentos y estima los gramos |
 | Supabase | Inicio de sesión, historial de comidas, objetos de referencia y tabla de alimentos |
 
 Sin conexión, la app guarda la foto o el cambio en el teléfono y lo envía cuando vuelve la conexión, con la app abierta (iOS no envía en segundo plano). Las fotos se analizan entonces y debes revisarlas antes de que cuenten. El historial sin conexión muestra solo lo que ya habías visto en ese teléfono.

@@ -40,7 +40,7 @@ function crear(proveedor, opciones = {}) {
     SUPABASE_CLAVE_PUBLICA: 'sb_publishable_abc',
   }, o.props);
   const cache = {};
-  const registro = { llamadas: [], logs: [], esperas: 0, candados: 0 };
+  const registro = { llamadas: [], logs: [], esperas: 0, candados: 0, reloj: 0 };
   const http = (codigo, cuerpo) => ({
     getResponseCode: () => codigo,
     getContentText: () => typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo),
@@ -58,9 +58,10 @@ function crear(proveedor, opciones = {}) {
         }
         if (url.includes('/rest/v1/alimentos')) return http(o.estadoRest || 200, o.catalogo);
         if (url.includes('googleapis') || url.includes('anthropic')) {
+          registro.reloj += o.duracion || 0;
           const codigo = colaModelo.length ? colaModelo.shift() : 200;
           if (codigo === 'red') throw new Error('timeout ' + CLAVE);
-          if (codigo !== 200) return http(codigo, CUERPO_SECRETO + CLAVE);
+          if (codigo !== 200) return http(codigo, o.cuerpoError !== undefined ? o.cuerpoError : CUERPO_SECRETO + CLAVE);
           if (o.crudo !== undefined) return http(200, o.crudo);
           const texto = typeof o.salida === 'string' ? o.salida : JSON.stringify(o.salida);
           return http(200, respuestaModelo[url.includes('googleapis') ? 'gemini' : 'claude'](texto));
@@ -92,11 +93,13 @@ function crear(proveedor, opciones = {}) {
       releaseLock: () => { registro.candados--; },
     }) },
     Utilities: {
-      sleep: () => { registro.esperas++; },
+      sleep: ms => { registro.esperas++; registro.reloj += ms; },
       formatDate: () => o.hoy || '2026-12-24',
     },
   };
   vm.createContext(ctx);
+  ctx.relojFalso = () => registro.reloj;
+  vm.runInContext('Date.now = relojFalso;', ctx);
   for (const [nombre, codigo] of FUENTES) vm.runInContext(codigo, ctx, { filename: nombre });
   const modelo = () => registro.llamadas.filter(l => /googleapis|anthropic/.test(l.url));
   const enviar = (cambios = {}, crudo) => {
@@ -257,10 +260,11 @@ for (const prov of ['gemini', 'claude']) {
     assert.equal(r.ok, true); assert.deepEqual(r.alimentos, []); assert.match(r.aviso, /No se encontró comida/);
   });
 
-  p('500 del proveedor: un reintento y luego error', () => {
-    const t = crear(prov, { estadosModelo: [500, 500] });
+  p('500 del proveedor: reintentos agotados y luego error', () => {
+    const intentos = prov === 'gemini' ? 4 : 2;
+    const t = crear(prov, { estadosModelo: Array(intentos).fill(500) });
     fallaCon(t.enviar(), 'modelo_error');
-    assert.equal(t.modelo().length, 2); assert.equal(t.registro.esperas, 1);
+    assert.equal(t.modelo().length, intentos); assert.equal(t.registro.esperas, intentos - 1);
   });
 
   p('529/429 y luego éxito; 400 no se reintenta; red caída; 401', () => {
@@ -269,6 +273,85 @@ for (const prov of ['gemini', 'claude']) {
     fallaCon(t.enviar(), 'modelo_error'); assert.equal(t.modelo().length, 1);
     fallaCon(crear(prov, { estadosModelo: ['red'] }).enviar(), 'modelo_error');
     fallaCon(crear(prov, { estadosModelo: [401] }).enviar(), 'config_faltante');
+  });
+
+  p('diagnóstico: registra status, reason y message saneados', () => {
+    const largo = 'QUJD'.repeat(50);
+    const t = crear(prov, { estadosModelo: [400], cuerpoError: { extra: CUERPO_SECRETO, error: {
+      status: 'INVALID_ARGUMENT', type: 'invalid_request_error', details: [{ reason: 'MOTIVO_X' }, {}, null],
+      message: 'clave ' + CLAVE + ' imagen ' + largo + ' ' + 'campo malo. '.repeat(60),
+    } } });
+    const r = t.enviar();
+    fallaCon(r, 'modelo_error');
+    assert.equal(r.aviso, 'El servicio de análisis falló (código 400). Intenta de nuevo.');
+    const log = t.registro.logs.join('\n');
+    assert.match(log, /estado 400 \| status: INVALID_ARGUMENT \| reason: MOTIVO_X \| message: clave \[clave\] imagen \[omitido\] campo malo/);
+    assert.ok(!log.includes('QUJDQUJD') && !log.includes('aGVsbG8=') && !log.includes('Catálogo'));
+    assert.equal(log.split('message: ')[1].length, 300);
+  });
+
+  p('diagnóstico: cuerpo no JSON y código en el aviso', () => {
+    for (const [codigo, error] of [[401, 'config_faltante'], [403, 'config_faltante'], [404, 'config_faltante'], [429, 'modelo_error'], [503, 'modelo_error']]) {
+      const t = crear(prov, { estadosModelo: Array(4).fill(codigo) });
+      const r = t.enviar();
+      fallaCon(r, error);
+      assert.ok(r.aviso.includes('(código ' + codigo + ')'), r.aviso);
+      assert.ok(t.registro.logs.some(l => l.includes('estado ' + codigo + ' | status: - | reason: - | message: -')));
+    }
+  });
+
+  p('400 API_KEY_INVALID es config_faltante', () => {
+    const t = crear(prov, { estadosModelo: [400], cuerpoError: { error: {
+      code: 400, status: 'INVALID_ARGUMENT', message: 'API key not valid. Please pass a valid API key.',
+      details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'API_KEY_INVALID' }] } } });
+    const r = t.enviar();
+    fallaCon(r, 'config_faltante');
+    assert.equal(r.aviso, 'El proveedor rechazó la clave de API.');
+    assert.equal(t.modelo().length, 1);
+    assert.match(t.registro.logs.join('\n'), /reason: API_KEY_INVALID/);
+  });
+
+  p('probarProveedor: OK, sin Supabase ni contador', () => {
+    const t = crear(prov, { salida: salida([]) });
+    const antes = Object.assign({}, t.props);
+    t.ctx.probarProveedor();
+    assert.deepEqual(t.registro.logs, prov === 'gemini' ? ['Respondió el modelo gemini-3.8-flash (estado 200).', 'OK'] : ['OK']);
+    assert.equal(t.registro.llamadas.length, 1);
+    assert.equal(t.modelo().length, 1);
+    assert.deepEqual(t.props, antes);
+    assert.deepEqual(t.cache, {});
+    const body = JSON.parse(t.modelo()[0].opts.payload);
+    const imagen = prov === 'gemini' ? body.contents[0].parts[0].inline_data.data : body.messages[0].content[0].source.data;
+    const bytes = Buffer.from(imagen, 'base64');
+    assert.equal(bytes.toString('base64'), imagen);
+    assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff');
+    assert.equal(bytes.subarray(-2).toString('hex'), 'ffd9');
+    // Misma forma que un pedido real.
+    const real = crear(prov);
+    real.enviar({ referencia: undefined });
+    const otro = JSON.parse(real.modelo()[0].opts.payload);
+    assert.deepEqual(Object.keys(body), Object.keys(otro));
+    assert.deepEqual(prov === 'gemini' ? [body.system_instruction, body.generationConfig] : [body.system, body.output_config],
+      prov === 'gemini' ? [otro.system_instruction, otro.generationConfig] : [otro.system, otro.output_config]);
+  });
+
+  p('probarProveedor: registra el diagnóstico sin secretos', () => {
+    const t = crear(prov, { estadosModelo: [400], cuerpoError: { error: { status: 'INVALID_ARGUMENT', message: 'mal ' + CLAVE } } });
+    t.ctx.probarProveedor();
+    const log = t.registro.logs.join('\n');
+    assert.match(log, /estado 400 .*message: mal \[clave\]/);
+    assert.match(log, /falló \(código 400\)/);
+    assert.ok(!log.includes(CLAVE) && !t.registro.logs.includes('OK'));
+  });
+
+  p('probarProveedor no se alcanza por doGet ni doPost', () => {
+    const t = crear(prov);
+    let llamadas = 0;
+    t.ctx.probarProveedor = () => { llamadas++; };
+    t.ctx.doGet({ parameter: { funcion: 'probarProveedor' } });
+    t.enviar({ funcion: 'probarProveedor' });
+    t.enviar({}, JSON.stringify({ funcion: 'probarProveedor' }));
+    assert.equal(llamadas, 0);
   });
 
   p('falta configuración', () => {
@@ -314,6 +397,89 @@ prueba('[claude] con respaldo se usa solo el texto posterior a la marca', () => 
   const content = [{ type: 'text', text: '{"alimentos":[' }, { type: 'fallback' }, { type: 'text', text: JSON.stringify(salida([item({})])) }];
   assert.equal(crear('claude', { crudo: { stop_reason: 'end_turn', content } }).enviar().ok, true);
 });
+const AVISO_RESPALDO = 'Se usó un modelo de respaldo; revisa las porciones.';
+const modelos = t => t.modelo().map(l => l.url.match(/models\/(.+):generateContent/)[1]);
+const [M1, M2, M3] = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+
+prueba('[gemini] cada código pasajero pasa al respaldo y agrega el aviso', () => {
+  for (const c of [429, 500, 502, 503, 504, 529]) {
+    const t = crear('gemini', { estadosModelo: [c] });
+    const r = t.enviar();
+    assert.equal(r.ok, true);
+    assert.equal(r.aviso, AVISO_RESPALDO);
+    assert.deepEqual(modelos(t), [M1, M2]);
+    assert.equal(t.registro.esperas, 1);
+    assert.match(t.registro.logs.join('\n'), new RegExp('modelo ' + M1 + '\\) respondió con estado ' + c));
+    assert.ok(t.registro.logs.includes('Respondió el modelo ' + M2 + ' (estado 200).'));
+  }
+});
+prueba('[gemini] cadena completa, mismo cuerpo, una sola repetición del último', () => {
+  let t = crear('gemini', { estadosModelo: [503, 503] });
+  assert.equal(t.enviar().aviso, AVISO_RESPALDO);
+  assert.deepEqual(modelos(t), [M1, M2, M3]);
+  assert.equal(new Set(t.modelo().map(l => l.opts.payload)).size, 1);
+  t = crear('gemini', { estadosModelo: [503, 503, 503, 503, 503] });
+  const r = t.enviar();
+  fallaCon(r, 'modelo_error');
+  assert.ok(r.aviso.includes('(código 503)'));
+  assert.deepEqual(modelos(t), [M1, M2, M3, M3]);
+});
+prueba('[gemini] el aviso de respaldo se suma a los demás', () => {
+  const r = crear('gemini', { estadosModelo: [503] }).enviar({ referencia: undefined });
+  assert.ok(r.aviso.startsWith('No se indicó') && r.aviso.endsWith(' ' + AVISO_RESPALDO), r.aviso);
+});
+prueba('[gemini] MODELO y MODELO_RESPALDO, sin repetidos', () => {
+  let t = crear('gemini', { estadosModelo: [503, 503, 503], props: { MODELO: 'a', MODELO_RESPALDO: ' b, a ,,b' } });
+  fallaCon(t.enviar(), 'modelo_error');
+  assert.deepEqual(modelos(t), ['a', 'b', 'b']);
+  t = crear('gemini', { estadosModelo: [503], props: { MODELO: M2 } });
+  assert.equal(t.enviar().ok, true);
+  assert.deepEqual(modelos(t), [M2, M3]);
+  t = crear('gemini', { estadosModelo: [503], props: { MODELO_RESPALDO: M1 } });
+  assert.equal(t.enviar().aviso, '');
+  assert.deepEqual(modelos(t), [M1, M1]);
+});
+prueba('[gemini] 404: se salta en un respaldo, config_faltante en el principal', () => {
+  let t = crear('gemini', { estadosModelo: [503, 404] });
+  assert.equal(t.enviar().ok, true);
+  assert.deepEqual(modelos(t), [M1, M2, M3]);
+  t = crear('gemini', { estadosModelo: [503, 503, 404] });
+  assert.equal(t.enviar().ok, true);
+  assert.deepEqual(modelos(t), [M1, M2, M3, M2]);
+  t = crear('gemini', { estadosModelo: [503, 404, 404] });
+  assert.equal(t.enviar().aviso, '');
+  assert.deepEqual(modelos(t), [M1, M2, M3, M1]);
+  t = crear('gemini', { estadosModelo: [404] });
+  fallaCon(t.enviar(), 'config_faltante');
+  assert.equal(t.modelo().length, 1);
+});
+prueba('[gemini] errores de la solicitud no usan más respaldos', () => {
+  for (const [c, error] of [[400, 'modelo_error'], [401, 'config_faltante'], [403, 'config_faltante']]) {
+    for (const previos of [[], [503]]) {
+      const t = crear('gemini', { estadosModelo: [...previos, c] });
+      fallaCon(t.enviar(), error);
+      assert.equal(t.modelo().length, previos.length + 1);
+    }
+  }
+});
+prueba('[gemini] 200 inutilizable no pasa al respaldo', () => {
+  const t = crear('gemini', { crudo: { candidates: [{ finishReason: 'MAX_TOKENS' }] } });
+  fallaCon(t.enviar(), 'modelo_error');
+  assert.equal(t.modelo().length, 1);
+});
+prueba('[gemini] pasados 45 s no empieza otro intento', () => {
+  for (const [duracion, intentos] of [[28000, 2], [46000, 1], [10000, 4], [13000, 4], [14000, 3]]) {
+    const t = crear('gemini', { duracion, estadosModelo: [503, 503, 503, 503] });
+    fallaCon(t.enviar(), 'modelo_error');
+    assert.equal(t.modelo().length, intentos, 'duración ' + duracion);
+  }
+});
+prueba('[gemini] probarProveedor registra qué modelo respondió', () => {
+  const t = crear('gemini', { estadosModelo: [503], salida: salida([]) });
+  t.ctx.probarProveedor();
+  assert.deepEqual(t.registro.logs.slice(-2), ['Respondió el modelo ' + M2 + ' (estado 200).', 'OK']);
+});
+
 prueba('doGet', () => {
   assert.deepEqual(JSON.parse(crear('gemini').ctx.doGet().texto), { ok: true, servicio: 'larper-calories' });
 });

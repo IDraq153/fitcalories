@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, RotateCcw, UtensilsCrossed } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Repeat, RotateCcw, UtensilsCrossed } from 'lucide-react'
 import { addDays, dayKey, dayLabel, fromDayKey, groupByDay, timeLabel, weekOf } from '../lib/date'
 import { isRetryable, messageOf } from '../lib/errors'
 import { totals } from '../lib/nutrition'
+import { repeatMeal } from '../lib/repeat'
 import type { Meal } from '../lib/types'
 import { offline, meals as repo } from '../services'
 import type { Pending } from '../services/offlineStore'
@@ -16,6 +17,7 @@ export function History({ day, onDay }: { day: string; onDay: (day: string) => v
   const [list, setList] = useState<Meal[] | null>(null)
   const [editing, setEditing] = useState<Meal | null>(null)
   const [error, setError] = useState('')
+  const [repeating, setRepeating] = useState<Meal | null>(null)
   /** Se muestra la copia del teléfono porque no se pudo leer del servidor. */
   const [stale, setStale] = useState(false)
   const [reviewing, setReviewing] = useState<Pending | null>(null)
@@ -64,7 +66,26 @@ export function History({ day, onDay }: { day: string; onDay: (day: string) => v
     await load()
     setEditing(null)
     setReviewing(null)
+    setRepeating(null)
     window.scrollTo(0, 0)
+  }
+
+  if (repeating) {
+    return (
+      <MealEditor
+        key={repeating.client_id}
+        initial={repeating}
+        repeat
+        saveLabel="Guardar comida"
+        cancelLabel="Volver"
+        onCancel={() => setRepeating(null)}
+        onSave={async (meal) => {
+          await repo.save(meal)
+          onDay(dayKey(meal.fecha))
+          await close()
+        }}
+      />
+    )
   }
 
   if (editing) {
@@ -173,7 +194,7 @@ export function History({ day, onDay }: { day: string; onDay: (day: string) => v
             </h2>
             <ul className="list">
               {group.map((m) => (
-                <li key={m.client_id}>
+                <li key={m.client_id} className="split">
                   <button
                     className="meal"
                     onClick={() => {
@@ -190,6 +211,17 @@ export function History({ day, onDay }: { day: string; onDay: (day: string) => v
                       </small>
                     </span>
                     <b>{m.kcal}</b>
+                  </button>
+                  <button
+                    className="side"
+                    aria-label={`Repetir ${m.items.map((i) => i.nombre).join(', ')}`}
+                    onClick={() => {
+                      setRepeating(repeatMeal(m))
+                      window.scrollTo(0, 0)
+                    }}
+                  >
+                    <Repeat size={18} aria-hidden />
+                    Repetir
                   </button>
                 </li>
               ))}

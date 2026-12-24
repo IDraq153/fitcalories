@@ -68,39 +68,142 @@ function llamarModelo_(config, pedido) {
   return config.proveedor === 'claude' ? llamarClaude_(config, pedido) : llamarGemini_(config, pedido);
 }
 
-/** POST con un solo reintento ante 429 o 5xx. */
-function postModelo_(url, headers, cuerpo) {
+// Respaldo de Gemini (capa gratuita). La propiedad MODELO_RESPALDO reemplaza esta lista.
+const RESPALDO_GEMINI = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+const CODIGOS_RESPALDO = [429, 500, 502, 503, 504, 529];
+// La app abandona a los 90 s: pasado este tiempo no se empieza otro intento.
+const PLAZO_INTENTOS_MS = 45000;
+const PAUSA_RESPALDO_MS = 1000;
+
+/** POST con un solo reintento ante 429 o 5xx (Claude). */
+function postModelo_(url, headers, cuerpo, claveApi) {
   const opciones = {
     method: 'post', contentType: 'application/json', headers: headers,
     payload: JSON.stringify(cuerpo), muteHttpExceptions: true
   };
-  let codigo = 0;
-  let texto = '';
+  let r;
   for (let intento = 0; intento < 2; intento++) {
-    try {
-      const r = UrlFetchApp.fetch(url, opciones);
-      codigo = r.getResponseCode();
-      texto = r.getContentText();
-    } catch (err) {
-      // Error de red o tiempo de espera: no se reintenta ni se registra el detalle.
-      console.error('Sin respuesta del proveedor de visión.');
-      fallo_('modelo_error', 'El servicio de análisis no respondió. Intenta de nuevo.');
-    }
-    if (codigo !== 429 && codigo < 500) break;
+    r = pedir_(url, opciones);
+    if (r.codigo !== 429 && r.codigo < 500) break;
     if (intento === 0) Utilities.sleep(2000);
   }
-  if (codigo !== 200) {
-    console.error('El proveedor de visión respondió con estado ' + codigo);
-    if (codigo === 401 || codigo === 403) fallo_('config_faltante', 'El proveedor rechazó la clave de API.');
-    if (codigo === 404) fallo_('config_faltante', 'El modelo configurado no existe. Revisa la propiedad MODELO.');
-    if (codigo === 429) fallo_('modelo_error', 'El servicio de análisis está saturado o sin cuota. Intenta más tarde.');
-    fallo_('modelo_error', 'El servicio de análisis falló. Intenta de nuevo.');
+  if (r.codigo !== 200) falloProveedor_(r.codigo, r.texto, claveApi);
+  return leerCuerpo_(r.texto);
+}
+
+function pedir_(url, opciones, modelo) {
+  try {
+    const r = UrlFetchApp.fetch(url, opciones);
+    return { codigo: r.getResponseCode(), texto: r.getContentText() };
+  } catch (err) {
+    // Error de red o tiempo de espera: no se reintenta ni se registra el detalle.
+    console.error('Sin respuesta del proveedor de visión' + (modelo ? ' (modelo ' + modelo + ')' : '') + '.');
+    fallo_('modelo_error', 'El servicio de análisis no respondió. Intenta de nuevo.');
   }
+}
+
+function leerCuerpo_(texto) {
   try {
     return JSON.parse(texto);
   } catch (err) {
     respuestaIlegible_();
   }
+}
+
+/** Modelo principal y sus respaldos, sin repetidos. */
+function cadenaGemini_(config) {
+  const respaldo = config.respaldo && config.respaldo.length ? config.respaldo : RESPALDO_GEMINI;
+  return [config.modelo || 'gemini-3.8-flash'].concat(respaldo).filter(function (m, i, todos) {
+    return todos.indexOf(m) === i;
+  });
+}
+
+/**
+ * Recorre la cadena de modelos ante saturación o fallos del servidor y, al final, repite una vez
+ * el último disponible. Marca config.usoRespaldo si no respondió el principal.
+ */
+function postGemini_(config, cuerpo) {
+  const opciones = {
+    method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': config.claveApi },
+    payload: JSON.stringify(cuerpo), muteHttpExceptions: true
+  };
+  const cadena = cadenaGemini_(config);
+  const inicio = Date.now();
+  let repetir = null; // último modelo que falló de forma pasajera
+  let fallido = null; // su respuesta, para el aviso final
+  for (let i = 0; i <= cadena.length; i++) {
+    const modelo = i < cadena.length ? cadena[i] : repetir;
+    if (!modelo) break;
+    if (i > 0) {
+      Utilities.sleep(PAUSA_RESPALDO_MS);
+      if (Date.now() - inicio >= PLAZO_INTENTOS_MS) break;
+    }
+    const r = pedir_('https://generativelanguage.googleapis.com/v1beta/models/' +
+      encodeURIComponent(modelo) + ':generateContent', opciones,
+      modelo.split(config.claveApi).join('[clave]'));
+    if (r.codigo === 200) {
+      console.log('Respondió el modelo ' + modelo + ' (estado 200).');
+      config.usoRespaldo = modelo !== cadena[0];
+      return leerCuerpo_(r.texto);
+    }
+    registrarError_(r.codigo, r.texto, config.claveApi, modelo);
+    // Un respaldo que no existe se salta.
+    if (r.codigo === 404 && modelo !== cadena[0]) continue;
+    if (CODIGOS_RESPALDO.indexOf(r.codigo) === -1) lanzarErrorProveedor_(r.codigo, r.texto);
+    repetir = modelo;
+    fallido = r;
+  }
+  lanzarErrorProveedor_(fallido.codigo, fallido.texto);
+}
+
+/** Registra el diagnóstico de una respuesta distinta de 200 y lanza el fallo para el usuario. */
+function falloProveedor_(codigo, texto, claveApi) {
+  registrarError_(codigo, texto, claveApi);
+  lanzarErrorProveedor_(codigo, texto);
+}
+
+/** Campos del error del proveedor. El cuerpo crudo nunca se registra. */
+function leerError_(texto) {
+  let error = {};
+  try {
+    error = JSON.parse(texto).error || {};
+  } catch (err) {
+    // La respuesta no era JSON: queda solo el estado HTTP.
+  }
+  const motivos = (Array.isArray(error.details) ? error.details : [])
+    .map(function (d) { return d && d.reason; }).filter(Boolean);
+  return { error: error, motivos: motivos };
+}
+
+function registrarError_(codigo, texto, claveApi, modelo) {
+  const leido = leerError_(texto);
+  const error = leido.error;
+  const motivos = leido.motivos;
+  console.error('El proveedor de visión' + (modelo ? ' (modelo ' + modelo.split(claveApi).join('[clave]') + ')' : '') +
+    ' respondió con estado ' + codigo +
+    ' | status: ' + sanear_(error.status || error.type, claveApi, 80) +
+    ' | reason: ' + sanear_(motivos.join(', '), claveApi, 200) +
+    ' | message: ' + sanear_(error.message, claveApi, 300));
+}
+
+function lanzarErrorProveedor_(codigo, texto) {
+  const motivos = leerError_(texto).motivos;
+  if (codigo === 400 && motivos.indexOf('API_KEY_INVALID') !== -1) {
+    fallo_('config_faltante', 'El proveedor rechazó la clave de API.');
+  }
+  const sufijo = ' (código ' + codigo + ').';
+  if (codigo === 401 || codigo === 403) fallo_('config_faltante', 'El proveedor rechazó la clave de API' + sufijo);
+  if (codigo === 404) fallo_('config_faltante', 'El modelo configurado no existe' + sufijo + ' Revisa la propiedad MODELO.');
+  if (codigo === 429) fallo_('modelo_error', 'El servicio de análisis está saturado o sin cuota' + sufijo + ' Intenta más tarde.');
+  fallo_('modelo_error', 'El servicio de análisis falló' + sufijo + ' Intenta de nuevo.');
+}
+
+/** Quita la clave y las cadenas largas tipo base64 antes de recortar. */
+function sanear_(valor, claveApi, max) {
+  if (typeof valor !== 'string' || !valor) return '-';
+  return valor.split(claveApi).join('[clave]')
+    .replace(/[A-Za-z0-9+\/_\-]{32,}={0,2}/g, '[omitido]')
+    .replace(/\s+/g, ' ').slice(0, max);
 }
 
 function respuestaIlegible_() {
@@ -116,10 +219,8 @@ function leerJsonDelModelo_(texto) {
 }
 
 function llamarGemini_(config, pedido) {
-  const modelo = config.modelo || 'gemini-3.8-flash';
-  const r = postModelo_(
-    'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelo) + ':generateContent',
-    { 'x-goog-api-key': config.claveApi },
+  const r = postGemini_(
+    config,
     {
       system_instruction: { parts: [{ text: pedido.sistema }] },
       contents: [{
@@ -162,7 +263,7 @@ function llamarClaude_(config, pedido) {
     headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
     cuerpo.fallbacks = 'default';
   }
-  const r = postModelo_('https://api.anthropic.com/v1/messages', headers, cuerpo);
+  const r = postModelo_('https://api.anthropic.com/v1/messages', headers, cuerpo, config.claveApi);
   if (r && r.stop_reason === 'refusal') {
     fallo_('modelo_error', 'El modelo no quiso analizar esta foto. Intenta con otra.');
   }
