@@ -19,8 +19,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
-        name: 'Larper Calories',
-        short_name: 'Calorías',
+        name: 'FitCalories',
+        short_name: 'FitCalories',
         description: 'Calorías de tu comida a partir de una foto',
         lang: 'es-PE',
         display: 'standalone',

@@ -8,7 +8,7 @@ Los nombres de botones de Supabase están en inglés y a veces cambian. Si no ve
 
 1. Entra a [supabase.com](https://supabase.com), crea una cuenta y abre el panel (Dashboard).
 2. Crea un proyecto nuevo (**New project**).
-3. Ponle un nombre, por ejemplo `larper-calories`.
+3. Ponle un nombre, por ejemplo `fitcalories`.
 4. Crea una **contraseña de la base de datos** y guárdala en un lugar seguro. La app no la usa.
 5. Elige la región más cercana a Perú (normalmente la de São Paulo) y el plan gratuito.
 6. Espera a que termine de crearse.

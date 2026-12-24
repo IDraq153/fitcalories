@@ -20,7 +20,7 @@ Tus límites de uso se ven en [AI Studio → Rate limit](https://aistudio.google
 ## 2. Crea el proyecto de Apps Script
 
 1. Entra a [script.google.com](https://script.google.com) y pulsa **Nuevo proyecto** (New project).
-2. Cambia el nombre a `larper-calories`.
+2. Cambia el nombre a `fitcalories`.
 3. Abre **Configuración del proyecto** (Project Settings, el ícono de engranaje) y marca **Mostrar el archivo de manifiesto "appsscript.json" en el editor**.
 4. Vuelve al **Editor** (ícono `< >`). Ahora ves el archivo `appsscript.json`.
 
@@ -54,7 +54,7 @@ Si usaras Claude, `CLAVE_API` sería una clave de Anthropic y, sin `MODELO`, el 
 1. En el editor abre `Code.gs`.
 2. En la barra de arriba elige la función **revisarConfiguracion** y pulsa **Ejecutar** (Run).
 3. Google pide autorización: pulsa **Revisar permisos** y elige tu cuenta.
-4. Probablemente salga **Google no verificó esta app** (Google hasn't verified this app). Es normal: la app es tuya y no la mandaste a revisión. Pulsa **Configuración avanzada** (Advanced) y luego **Ir a larper-calories (no seguro)** (Go to ... (unsafe)).
+4. Probablemente salga **Google no verificó esta app** (Google hasn't verified this app). Es normal: la app es tuya y no la mandaste a revisión. Pulsa **Configuración avanzada** (Advanced) y luego **Ir a fitcalories (no seguro)** (Go to ... (unsafe)).
 5. Acepta. El único permiso que pide el script es conectarse a servicios externos (Supabase y el modelo).
 
 Haz esto solo con tu propio script, cuyo código pegaste tú.

@@ -1,4 +1,4 @@
-# larper-calories
+# FitCalories
 
 App web instalable (PWA) para iPhone que estima las calorías de una comida a partir de una foto.
 

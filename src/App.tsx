@@ -45,7 +45,7 @@ export default function App() {
     return (
       <>
         <header className="top">
-          <span className="brand">Larper Calories</span>
+          <span className="brand">FitCalories</span>
         </header>
         <main>
           <Login />
@@ -63,7 +63,7 @@ export default function App() {
       {session.expired && (
         <>
           <header className="top">
-            <span className="brand">Larper Calories</span>
+            <span className="brand">FitCalories</span>
           </header>
           <main>
             <Login expiredEmail={session.user.email} />
@@ -122,7 +122,7 @@ function Shell() {
   return (
     <>
       <header className="top">
-        <span className="brand">Larper Calories</span>
+        <span className="brand">FitCalories</span>
         {!isDemo && !online && <span className="badge">Sin conexión</span>}
         {isDemo ? <span className="badge">Modo de prueba</span> : <SignOut />}
       </header>

@@ -5,7 +5,7 @@ Antes haz los pasos [1](1-supabase.md) y [2](2-gemini-y-apps-script.md).
 ## 1. Crea el repositorio (si todavía no existe)
 
 1. Entra a [github.com](https://github.com) con tu cuenta `IDraq153`.
-2. Crea un repositorio nuevo llamado `larper-calories` y déjalo **Public**.
+2. Crea un repositorio nuevo llamado `fitcalories` y déjalo **Public**.
 3. Sube la carpeta completa del proyecto, incluida la carpeta oculta `.github`. Lo más fácil es con [GitHub Desktop](https://desktop.github.com). No subas `node_modules` ni `dist`, pero sí `package-lock.json`.
 
 Antes de subir, revisa que no haya ninguna clave de Gemini ni clave secreta de Supabase en los archivos.
@@ -42,7 +42,7 @@ Antes de publicar, el flujo corre las pruebas y se detiene si encuentra una clav
 
 Tu app queda en:
 
-**https://idraq153.github.io/larper-calories/**
+**https://idraq153.github.io/fitcalories/**
 
 La primera vez puede tardar unos minutos en aparecer.
 
