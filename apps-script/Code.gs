@@ -31,7 +31,7 @@ const IMAGEN_PRUEBA =
 const CARNES_CRUDAS = [
   'Pollo, pulpa', 'Res, pulpa', 'Cerdo sin hueso', 'Hígado de res', 'Bonito', 'Jurel', 'Caballa',
   'Perico', 'Pota', 'Carne molida de res (80/20)', 'Muslo de pollo con piel', 'Salmón',
-  'Langostino o camarón'
+  'Langostino o camarón', 'Conchas de abanico'
 ];
 
 function doGet() {
@@ -264,7 +264,7 @@ function contarUso_(config, userId) {
 
 function cargarCatalogo_(config, token, userId) {
   const cache = CacheService.getScriptCache();
-  const base = 'cat1_' + userId;
+  const base = 'cat2_' + userId;
   const guardado = leerCache_(cache, base);
   if (guardado) return guardado;
 

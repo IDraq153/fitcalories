@@ -10,6 +10,7 @@ export const foodById = (id: number | null): Food | undefined => (id == null ? u
 const CARNES = new Set([
   'Pollo, pulpa', 'Res, pulpa', 'Cerdo sin hueso', 'Hígado de res', 'Bonito', 'Jurel', 'Caballa',
   'Perico', 'Pota', 'Carne molida de res (80/20)', 'Muslo de pollo con piel', 'Salmón', 'Langostino o camarón',
+  'Conchas de abanico',
 ])
 const isRawMeat = (f: Food) => f.estado.startsWith('crud') && CARNES.has(f.nombre)
 const FACTOR_COCCION = 1.3

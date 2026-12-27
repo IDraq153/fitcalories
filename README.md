@@ -33,7 +33,7 @@ flowchart LR
 |---|---|
 | PWA (GitHub Pages) | La pantalla que ves en el iPhone |
 | Apps Script | Guarda la clave de la API, valida quién eres, llama al modelo y calcula |
-| Gemini (`gemini-3.8-flash`, capa gratuita; respaldo automático a `gemini-3.6-flash` y `gemini-3.5-flash-lite`) | Reconoce los alimentos y estima los gramos |
+| Gemini (`gemini-3.5-flash-lite`, capa gratuita; respaldo automático a `gemini-3.6-flash`) | Reconoce los alimentos y estima los gramos |
 | Supabase | Inicio de sesión, historial de comidas, objetos de referencia y tabla de alimentos |
 
 Sin conexión, la app guarda la foto o el cambio en el teléfono y lo envía cuando vuelve la conexión, con la app abierta (iOS no envía en segundo plano). Las fotos se analizan entonces y debes revisarlas antes de que cuenten. El historial sin conexión muestra solo lo que ya habías visto en ese teléfono.
@@ -63,7 +63,7 @@ La clave **secreta** (`sb_secret_...` o `service_role`) se salta RLS: no la pong
 
 1. **El modelo** mira la foto y devuelve hasta 8 alimentos: nombre, fila de la tabla que coincide, gramos, preparación y su propio estimado.
 2. **Objeto de referencia**: el modelo recibe las medidas reales del objeto (tenedor, cuchara, tarjeta, moneda) y lo usa como escala. Mide el tuyo y corrige las medidas.
-3. **Tabla** (115 alimentos y 68 platos y bebidas): si hay coincidencia, el servidor calcula con los valores de la tabla y no con los del modelo.
+3. **Tabla** (195 alimentos y 68 platos y bebidas): si hay coincidencia, el servidor calcula con los valores de la tabla y no con los del modelo.
    - Alimentos: valor por 100 g × gramos ÷ 100.
    - Platos: valor por porción × gramos ÷ gramos de la porción.
 4. **Carne o pescado crudo en la tabla** que en la foto se ve cocido o frito: se multiplica por **1.3**, porque al cocinarse pierde agua y cada gramo concentra más.
@@ -90,7 +90,7 @@ Son **estimaciones**, no mediciones. Una foto no muestra el aceite, el azúcar n
 |---|---|
 | raíz y `src/` | Frontend (Vite + React + TypeScript), publicado con GitHub Actions. Configuración pública en `src/config.ts` |
 | `apps-script/` | `Code.gs`, `Modelos.gs`, `appsscript.json` y pruebas |
-| `supabase/` | `01_esquema.sql`, `02_alimentos.sql`, `03_bebidas.sql`, `04_plan.sql`, su generador y pruebas |
+| `supabase/` | `01_esquema.sql`, `02_alimentos.sql`, `03_bebidas.sql`, `04_plan.sql`, `05_mas_alimentos.sql`, su generador y pruebas |
 | `public/`, `scripts/`, `data/` | Íconos, scripts de generación y `alimentos.csv` |
 | `.github/workflows/` | Publicación en GitHub Pages |
 | `docs/` | Guías paso a paso |

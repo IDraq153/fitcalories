@@ -40,6 +40,7 @@ function crear(proveedor, opciones = {}) {
     SUPABASE_CLAVE_PUBLICA: 'sb_publishable_abc',
   }, o.props);
   const cache = {};
+  const vidas = {};
   const registro = { llamadas: [], logs: [], esperas: 0, candados: 0, reloj: 0 };
   const http = (codigo, cuerpo) => ({
     getResponseCode: () => codigo,
@@ -78,6 +79,8 @@ function crear(proveedor, opciones = {}) {
     CacheService: { getScriptCache: () => ({
       get: k => (k in cache ? cache[k] : null),
       getAll: ks => Object.fromEntries(ks.filter(k => k in cache).map(k => [k, cache[k]])),
+      put: (k, v, ttl) => { cache[k] = v; vidas[k] = ttl; },
+      remove: k => { delete cache[k]; },
       putAll: (obj, ttl) => {
         assert.equal(ttl, 21600);
         for (const v of Object.values(obj)) assert.ok(Buffer.byteLength(v) <= 100 * 1024, 'valor de caché > 100 KB');
@@ -116,7 +119,7 @@ function crear(proveedor, opciones = {}) {
     assert.equal(registro.candados, 0, 'candado sin liberar');
     return json;
   };
-  return { ctx, props, cache, registro, modelo, enviar };
+  return { ctx, props, cache, vidas, registro, modelo, enviar };
 }
 
 const pruebas = [];
@@ -142,13 +145,14 @@ for (const prov of ['gemini', 'claude']) {
     const { url, opts } = t.modelo()[0];
     const body = JSON.parse(opts.payload);
     if (prov === 'gemini') {
-      assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');
+      assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
       assert.equal(opts.headers['x-goog-api-key'], CLAVE);
       assert.deepEqual(body.contents[0].parts[0], { inline_data: { mime_type: 'image/jpeg', data: 'aGVsbG8=' } });
       assert.match(body.contents[0].parts[1].text, /Tarjeta DNI.*85\.6 mm/);
       assert.match(body.contents[0].parts[1].text, /3\|Lomo saltado\|preparado\|plato\|400/);
       assert.equal(body.generationConfig.responseFormat.text.mimeType, 'APPLICATION_JSON');
       assert.equal(body.generationConfig.responseFormat.text.schema.additionalProperties, false);
+      assert.deepEqual(body.generationConfig.thinkingConfig, { thinkingLevel: 'minimal' });
     } else {
       assert.equal(url, 'https://api.anthropic.com/v1/messages');
       assert.equal(opts.headers['x-api-key'], CLAVE);
@@ -261,14 +265,14 @@ for (const prov of ['gemini', 'claude']) {
   });
 
   p('500 del proveedor: reintentos agotados y luego error', () => {
-    const intentos = prov === 'gemini' ? 4 : 2;
+    const intentos = 2;
     const t = crear(prov, { estadosModelo: Array(intentos).fill(500) });
     fallaCon(t.enviar(), 'modelo_error');
     assert.equal(t.modelo().length, intentos); assert.equal(t.registro.esperas, intentos - 1);
   });
 
   p('529/429 y luego éxito; 400 no se reintenta; red caída; 401', () => {
-    for (const c of [429, 529]) assert.equal(crear(prov, { estadosModelo: [c] }).enviar().ok, true);
+    for (const c of prov === 'gemini' ? [429] : [429, 529]) assert.equal(crear(prov, { estadosModelo: [c] }).enviar().ok, true);
     let t = crear(prov, { estadosModelo: [400] });
     fallaCon(t.enviar(), 'modelo_error'); assert.equal(t.modelo().length, 1);
     fallaCon(crear(prov, { estadosModelo: ['red'] }).enviar(), 'modelo_error');
@@ -315,11 +319,11 @@ for (const prov of ['gemini', 'claude']) {
     const t = crear(prov, { salida: salida([]) });
     const antes = Object.assign({}, t.props);
     t.ctx.probarProveedor();
-    assert.deepEqual(t.registro.logs, prov === 'gemini' ? ['Respondió el modelo gemini-3.8-flash (estado 200).', 'OK'] : ['OK']);
+    assert.deepEqual(t.registro.logs, prov === 'gemini' ? ['Respondió el modelo gemini-3.5-flash-lite (estado 200).', 'OK'] : ['OK']);
     assert.equal(t.registro.llamadas.length, 1);
     assert.equal(t.modelo().length, 1);
     assert.deepEqual(t.props, antes);
-    assert.deepEqual(t.cache, {});
+    assert.deepEqual(t.cache, prov === 'gemini' ? { modelo_ok: 'gemini-3.5-flash-lite' } : {});
     const body = JSON.parse(t.modelo()[0].opts.payload);
     const imagen = prov === 'gemini' ? body.contents[0].parts[0].inline_data.data : body.messages[0].content[0].source.data;
     const bytes = Buffer.from(imagen, 'base64');
@@ -375,7 +379,7 @@ for (const prov of ['gemini', 'claude']) {
     const t = crear(prov, { catalogo: grande });
     assert.equal(t.enviar().ok, true);
     assert.equal(t.enviar().ok, true);
-    assert.ok(Number(t.cache.cat1_u1) > 1);
+    assert.ok(Number(t.cache.cat2_u1) > 1);
     assert.equal(t.registro.llamadas.filter(l => l.url.includes('/rest/')).length, 1);
   });
 }
@@ -399,62 +403,91 @@ prueba('[claude] con respaldo se usa solo el texto posterior a la marca', () => 
 });
 const AVISO_RESPALDO = 'Se usó un modelo de respaldo; revisa las porciones.';
 const modelos = t => t.modelo().map(l => l.url.match(/models\/(.+):generateContent/)[1]);
-const [M1, M2, M3] = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+const [M1, M2] = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'];
+const nivel = l => (JSON.parse(l.opts.payload).generationConfig.thinkingConfig || {}).thinkingLevel;
+const errorThinking = { error: { status: 'INVALID_ARGUMENT', message: 'Thinking level MINIMAL is not supported.' } };
 
-prueba('[gemini] cada código pasajero pasa al respaldo y agrega el aviso', () => {
-  for (const c of [429, 500, 502, 503, 504, 529]) {
+prueba('[gemini] cada código pasajero pasa al respaldo, sin pausa, y agrega el aviso', () => {
+  for (const c of [429, 500, 502, 503, 504]) {
     const t = crear('gemini', { estadosModelo: [c] });
     const r = t.enviar();
     assert.equal(r.ok, true);
     assert.equal(r.aviso, AVISO_RESPALDO);
     assert.deepEqual(modelos(t), [M1, M2]);
-    assert.equal(t.registro.esperas, 1);
-    assert.match(t.registro.logs.join('\n'), new RegExp('modelo ' + M1 + '\\) respondió con estado ' + c));
-    assert.ok(t.registro.logs.includes('Respondió el modelo ' + M2 + ' (estado 200).'));
+    assert.equal(t.registro.reloj, 0);
+    assert.equal(t.cache.modelo_ok, M2);
+    assert.equal(t.vidas.modelo_ok, 1800);
+    assert.equal(t.cache['saturado_' + M1], [429, 503].includes(c) ? '1' : undefined);
   }
 });
-prueba('[gemini] cadena completa, mismo cuerpo, una sola repetición del último', () => {
-  let t = crear('gemini', { estadosModelo: [503, 503] });
-  assert.equal(t.enviar().aviso, AVISO_RESPALDO);
-  assert.deepEqual(modelos(t), [M1, M2, M3]);
-  assert.equal(new Set(t.modelo().map(l => l.opts.payload)).size, 1);
-  t = crear('gemini', { estadosModelo: [503, 503, 503, 503, 503] });
+prueba('[gemini] sin repetición final', () => {
+  const t = crear('gemini', { estadosModelo: [503, 503, 503] });
   const r = t.enviar();
   fallaCon(r, 'modelo_error');
   assert.ok(r.aviso.includes('(código 503)'));
-  assert.deepEqual(modelos(t), [M1, M2, M3, M3]);
+  assert.deepEqual(modelos(t), [M1, M2]);
 });
-prueba('[gemini] el aviso de respaldo se suma a los demás', () => {
-  const r = crear('gemini', { estadosModelo: [503] }).enviar({ referencia: undefined });
-  assert.ok(r.aviso.startsWith('No se indicó') && r.aviso.endsWith(' ' + AVISO_RESPALDO), r.aviso);
+prueba('[gemini] la foto siguiente salta el saturado y empieza por el que funcionó', () => {
+  const t = crear('gemini', { estadosModelo: [503] });
+  t.enviar();
+  assert.equal(t.vidas['saturado_' + M1], 600);
+  assert.equal(t.enviar().aviso, AVISO_RESPALDO);
+  assert.deepEqual(modelos(t), [M1, M2, M2]);
+  // Vence la marca de saturado, pero el recordado sigue primero.
+  delete t.cache['saturado_' + M1];
+  delete t.vidas.modelo_ok;
+  t.enviar();
+  assert.equal(modelos(t).at(-1), M2);
+  assert.equal(t.vidas.modelo_ok, undefined, 'no se renuevan los 30 min');
+  delete t.cache.modelo_ok;
+  assert.equal(t.enviar().aviso, '');
+  assert.equal(modelos(t).at(-1), M1);
+});
+prueba('[gemini] si todos están saturados se prueban igual', () => {
+  const t = crear('gemini', { estadosModelo: [429, 429] });
+  fallaCon(t.enviar(), 'modelo_error');
+  assert.equal(t.enviar().ok, true);
+  assert.deepEqual(modelos(t), [M1, M2, M1]);
+});
+prueba('[gemini] un recordado fuera de la cadena se ignora y uno que falla se olvida', () => {
+  let t = crear('gemini');
+  t.cache.modelo_ok = 'gemini-3.8-flash';
+  t.enviar();
+  assert.deepEqual(modelos(t), [M1]);
+  t = crear('gemini', { estadosModelo: [500, 500] });
+  t.cache.modelo_ok = M2;
+  fallaCon(t.enviar(), 'modelo_error');
+  assert.deepEqual(modelos(t), [M2, M1]);
+  assert.equal(t.cache.modelo_ok, undefined);
 });
 prueba('[gemini] MODELO y MODELO_RESPALDO, sin repetidos', () => {
-  let t = crear('gemini', { estadosModelo: [503, 503, 503], props: { MODELO: 'a', MODELO_RESPALDO: ' b, a ,,b' } });
+  let t = crear('gemini', { estadosModelo: [503, 503], props: { MODELO: 'a', MODELO_RESPALDO: ' b, a ,,b' } });
   fallaCon(t.enviar(), 'modelo_error');
-  assert.deepEqual(modelos(t), ['a', 'b', 'b']);
-  t = crear('gemini', { estadosModelo: [503], props: { MODELO: M2 } });
+  assert.deepEqual(modelos(t), ['a', 'b']);
+  t = crear('gemini', { estadosModelo: [503], props: { MODELO: 'gemini-3.8-flash' } });
   assert.equal(t.enviar().ok, true);
-  assert.deepEqual(modelos(t), [M2, M3]);
-  t = crear('gemini', { estadosModelo: [503], props: { MODELO_RESPALDO: M1 } });
+  assert.deepEqual(modelos(t), ['gemini-3.8-flash', M2]);
+  assert.deepEqual(t.modelo().map(nivel), [undefined, 'minimal']);
+});
+prueba('[gemini] 400 por thinkingLevel: repite el mismo modelo con low', () => {
+  const t = crear('gemini', { estadosModelo: [400], cuerpoError: errorThinking });
   assert.equal(t.enviar().aviso, '');
   assert.deepEqual(modelos(t), [M1, M1]);
+  assert.deepEqual(t.modelo().map(nivel), ['minimal', 'low']);
+  const u = crear('gemini', { estadosModelo: [400, 400], cuerpoError: errorThinking });
+  fallaCon(u.enviar(), 'modelo_error');
+  assert.equal(u.modelo().length, 2);
 });
 prueba('[gemini] 404: se salta en un respaldo, config_faltante en el principal', () => {
-  let t = crear('gemini', { estadosModelo: [503, 404] });
+  let t = crear('gemini', { estadosModelo: [503, 404], props: { MODELO_RESPALDO: 'x,y' } });
   assert.equal(t.enviar().ok, true);
-  assert.deepEqual(modelos(t), [M1, M2, M3]);
-  t = crear('gemini', { estadosModelo: [503, 503, 404] });
-  assert.equal(t.enviar().ok, true);
-  assert.deepEqual(modelos(t), [M1, M2, M3, M2]);
-  t = crear('gemini', { estadosModelo: [503, 404, 404] });
-  assert.equal(t.enviar().aviso, '');
-  assert.deepEqual(modelos(t), [M1, M2, M3, M1]);
+  assert.deepEqual(modelos(t), [M1, 'x', 'y']);
   t = crear('gemini', { estadosModelo: [404] });
   fallaCon(t.enviar(), 'config_faltante');
   assert.equal(t.modelo().length, 1);
 });
 prueba('[gemini] errores de la solicitud no usan más respaldos', () => {
-  for (const [c, error] of [[400, 'modelo_error'], [401, 'config_faltante'], [403, 'config_faltante']]) {
+  for (const [c, error] of [[400, 'modelo_error'], [401, 'config_faltante'], [403, 'config_faltante'], [529, 'modelo_error']]) {
     for (const previos of [[], [503]]) {
       const t = crear('gemini', { estadosModelo: [...previos, c] });
       fallaCon(t.enviar(), error);
@@ -467,12 +500,16 @@ prueba('[gemini] 200 inutilizable no pasa al respaldo', () => {
   fallaCon(t.enviar(), 'modelo_error');
   assert.equal(t.modelo().length, 1);
 });
-prueba('[gemini] pasados 45 s no empieza otro intento', () => {
-  for (const [duracion, intentos] of [[28000, 2], [46000, 1], [10000, 4], [13000, 4], [14000, 3]]) {
-    const t = crear('gemini', { duracion, estadosModelo: [503, 503, 503, 503] });
+prueba('[gemini] pasados 25 s no empieza otro intento', () => {
+  for (const [duracion, intentos] of [[24000, 2], [26000, 1]]) {
+    const t = crear('gemini', { duracion, estadosModelo: [503, 503] });
     fallaCon(t.enviar(), 'modelo_error');
     assert.equal(t.modelo().length, intentos, 'duración ' + duracion);
   }
+});
+prueba('[gemini] el aviso de respaldo se suma a los demás', () => {
+  const r = crear('gemini', { estadosModelo: [503] }).enviar({ referencia: undefined });
+  assert.ok(r.aviso.startsWith('No se indicó') && r.aviso.endsWith(' ' + AVISO_RESPALDO), r.aviso);
 });
 prueba('[gemini] probarProveedor registra qué modelo respondió', () => {
   const t = crear('gemini', { estadosModelo: [503], salida: salida([]) });

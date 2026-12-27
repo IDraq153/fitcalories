@@ -42,13 +42,13 @@ En **Configuración del proyecto**, baja a **Propiedades del script** (Script Pr
 | `SUPABASE_URL` | Sí | La Project URL, con `https://` |
 | `SUPABASE_CLAVE_PUBLICA` | Sí | La clave publicable `sb_publishable_...` |
 | `CORREOS_PERMITIDOS` | No, pero recomendada | Tu correo de la app. Si son varios, sepáralos con comas |
-| `MODELO` | No | Déjala sin crear: usa `gemini-3.8-flash` |
-| `MODELO_RESPALDO` | No | Solo Gemini. Modelos de respaldo separados por comas. Sin ella: `gemini-3.6-flash,gemini-3.5-flash-lite` |
+| `MODELO` | No | `gemini-3.5-flash-lite` (es el valor si no la creas) |
+| `MODELO_RESPALDO` | No | Solo Gemini. `gemini-3.6-flash` (es el valor si no la creas). Admite varios separados por comas |
 | `LIMITE_DIARIO` | No | Fotos por usuario y día. Sin ella son 50 |
 
 El script crea solo las propiedades que empiezan con `USO_`. Son el contador del día; no las toques.
 
-Si el modelo principal está saturado o falla (estados 429, 500, 502, 503, 504 o 529), el script prueba los de respaldo en orden y puede repetir el último una vez. Pasados unos 45 segundos ya no empieza otro intento. Cuando responde un respaldo, la app muestra el aviso «Se usó un modelo de respaldo; revisa las porciones.» Cada intento queda en **Ejecuciones** con el modelo y el estado.
+Si el modelo principal está saturado o falla (estados 429, 500, 502, 503 o 504), el script pasa sin pausa al de respaldo, sin repetir ninguno. Recuerda 30 minutos el modelo que respondió y, si uno devolvió 429 o 503, lo salta 10 minutos (si todos están marcados, los prueba igual). Pasados unos 25 segundos ya no empieza otro intento. Cuando responde un respaldo, la app muestra el aviso «Se usó un modelo de respaldo; revisa las porciones.» Cada intento queda en **Ejecuciones** con el modelo y el estado.
 
 Si usaras Claude, `CLAVE_API` sería una clave de Anthropic y, sin `MODELO`, el script usa `claude-opus-5-6`.
 
@@ -129,7 +129,7 @@ Si la tabla de alimentos está vacía no sale error: la app avisa que usó solo 
 
 - [Claves de la API de Gemini](https://ai.google.dev/gemini-api/docs/api-key)
 - [Precios y capa gratuita](https://ai.google.dev/gemini-api/docs/pricing)
-- [Modelo gemini-3.8-flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash)
+- [Niveles de razonamiento de Gemini](https://ai.google.dev/gemini-api/docs/generate-content/thinking)
 - [Aplicaciones web de Apps Script](https://developers.google.com/apps-script/guides/web)
 - [Implementaciones](https://developers.google.com/apps-script/concepts/deployments)
 - [Propiedades del script](https://developers.google.com/apps-script/guides/properties)

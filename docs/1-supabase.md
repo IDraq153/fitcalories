@@ -19,6 +19,7 @@ Los nombres de botones de Supabase están en inglés y a veces cambian. Si no ve
 2. Abre el archivo `supabase/01_esquema.sql`, copia **todo**, pégalo y pulsa **Run**.
 3. Crea otra consulta nueva, pega **todo** `supabase/02_alimentos.sql` y pulsa **Run**.
 4. Haz lo mismo con `supabase/03_bebidas.sql` (bebidas peruanas).
+5. Y con `supabase/05_mas_alimentos.sql` (más alimentos, bebidas, cremas y salsas).
 5. Y con `supabase/04_plan.sql` (pestaña Plan: tus datos y entrenos).
 
 El orden importa: primero el `01`, después el `02` y después el `03` y al final el `04`.
@@ -33,7 +34,7 @@ En una consulta nueva ejecuta:
 select count(*) from public.alimentos;
 ```
 
-Debe salir **183** (115 alimentos y 68 platos y bebidas).
+Debe salir **263** (195 alimentos y 68 platos y bebidas).
 
 ## 4. Crea tu usuario
 
