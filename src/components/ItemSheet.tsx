@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeftRight, Trash2 } from 'lucide-react'
-import { clampGrams, itemFromFood, withGrams } from '../lib/nutrition'
+import { clampGrams, itemFromFood, itemFromVersion, withGrams } from '../lib/nutrition'
 import type { MealItem } from '../lib/types'
 import { FoodSearch } from './FoodSearch'
 import { Sheet } from './Sheet'
@@ -29,6 +29,11 @@ export function ItemSheet({ item, onDone, onRemove, onClose }: Props) {
             const g = base ? grams : food.base === 'porcion' ? food.porcion_g : 100
             setBase(itemFromFood(food, g))
             setText(String(g))
+            setSearching(false)
+          }}
+          onVersion={(version) => {
+            setBase(itemFromVersion(version))
+            setText(String(version.gramos))
             setSearching(false)
           }}
         />

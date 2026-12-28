@@ -8,7 +8,7 @@ export const MAX_MINIATURA = 200_000
 const COLUMNS =
   'client_id,fecha,tipo,miniatura,kcal,proteina_g,carbohidratos_g,grasa_g,confianza,referencia_detectada,' +
   'objetos_referencia(codigo),' +
-  'comida_alimentos(alimento_id,nombre,gramos,kcal,proteina_g,carbohidratos_g,grasa_g,confianza,orden)'
+  'comida_alimentos(alimento_id,nombre,gramos,kcal,proteina_g,carbohidratos_g,grasa_g,confianza,orden,ingredientes)'
 
 export interface MealRow {
   client_id: string
@@ -34,7 +34,11 @@ export function toMeal(row: MealRow): Meal {
     referencia_id: objetos_referencia?.codigo ?? null,
     items: [...comida_alimentos]
       .sort((a, b) => a.orden - b.orden)
-      .map(({ orden: _, confianza: c, ...item }) => ({ ...item, confianza: c ?? 'media' })),
+      .map(({ orden: _, confianza: c, ingredientes, ...item }) => ({
+        ...item,
+        confianza: c ?? 'media',
+        ...(ingredientes?.length && { ingredientes }),
+      })),
   }
 }
 
@@ -47,8 +51,8 @@ export function toRpcArgs(meal: Meal, referenciaUuid: string | null) {
       miniatura: miniatura && miniatura.length <= MAX_MINIATURA ? miniatura : null,
       referencia_id: referenciaUuid,
     },
-    p_alimentos: items.map(({ alimento_id, nombre, gramos, kcal, proteina_g, carbohidratos_g, grasa_g, confianza }) => ({
-      alimento_id, nombre, gramos, kcal, proteina_g, carbohidratos_g, grasa_g, confianza,
+    p_alimentos: items.map(({ alimento_id, nombre, gramos, kcal, proteina_g, carbohidratos_g, grasa_g, confianza, ingredientes }) => ({
+      alimento_id, nombre, gramos, kcal, proteina_g, carbohidratos_g, grasa_g, confianza, ingredientes,
     })),
   }
 }

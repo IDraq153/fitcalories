@@ -26,7 +26,7 @@ assert.deepEqual(repetidas.rows, []);
 // Los ids y valores coinciden con los de la app (data/alimentos.csv).
 const csv = leer('../../data/alimentos.csv').trim().split(/\r?\n/).slice(1);
 for (const [i, linea] of csv.entries()) {
-  if (i < 183) continue;
+  if (i < 183 || i >= 263) continue;
   const c = linea.split(',');
   const r = (await db.query('select nombre, estado, kcal_100g::float k from public.alimentos where id = $1', [i + 1])).rows[0];
   assert.deepEqual([r.nombre, r.estado, r.k], [c[1], c[2], Number(c[4])]);

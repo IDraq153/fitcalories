@@ -24,7 +24,7 @@ create table if not exists public.alimentos (
   carbohidratos_g numeric,
   grasa_g         numeric,
   base            text check (base in ('100g', 'porcion')),
-  fuente          text                -- TPCA | USDA | EST
+  fuente          text                -- TPCA | USDA | EST | MARCA
 );
 
 -- Objetos de tamaño conocido que sirven de escala en la foto (editables).

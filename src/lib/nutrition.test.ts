@@ -13,7 +13,7 @@ describe('tabla de alimentos', () => {
         expect(Number.isFinite(n)).toBe(true)
       }
     })
-    expect(FOODS.filter((f) => f.tipo === 'plato')).toHaveLength(68)
+    expect(FOODS.filter((f) => f.tipo === 'plato')).toHaveLength(127)
   })
 })
 

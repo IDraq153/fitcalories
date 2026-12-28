@@ -14,7 +14,8 @@ import { createSupabaseReferences } from './referencesSupabase'
 import { createPlanStore, type PlanStore } from './planStore'
 import { createPlanSupabase } from './planSupabase'
 import { createRunner } from './supabaseQuery'
-import type { Analyzer, AuthService, MealRepository, ReferenceStore } from './types'
+import { createLocalVersions, createSupabaseVersions } from './versions'
+import type { Analyzer, AuthService, MealRepository, ReferenceStore, VersionStore } from './types'
 
 export const isDemo = !SUPABASE_URL || !SUPABASE_ANON_KEY || !APPS_SCRIPT_URL
 
@@ -24,6 +25,7 @@ interface Services {
   references: ReferenceStore
   analyzer: Analyzer
   plan: PlanStore
+  versions: VersionStore
   /** No existe en modo de prueba: todo vive en el teléfono. */
   offline?: Offline
 }
@@ -34,6 +36,7 @@ function demo(): Services {
     meals: createIdbMeals(),
     references: createLocalReferences(localStorage),
     plan: createPlanStore({ storage: localStorage, userId: () => 'demo' }),
+    versions: createLocalVersions(localStorage, () => 'demo'),
     analyzer: createDemoAnalyzer({
       // Para pruebas: localStorage['lc-demo-caso'] = 'ok' | 'sin_referencia' | 'error'
       forced: () => (localStorage.getItem('lc-demo-caso') as DemoCase | null) ?? undefined,
@@ -60,7 +63,8 @@ function connected(): Services {
     userId: auth.userId,
   })
   const plan = createPlanStore({ storage: localStorage, userId: auth.userId, remote: createPlanSupabase(client, run) })
-  return { auth, references, analyzer, offline, plan, meals: offline.meals }
+  const versions = createSupabaseVersions(client, run, auth.userId, localStorage)
+  return { auth, references, analyzer, offline, plan, versions, meals: offline.meals }
 }
 
-export const { auth, meals, references, analyzer, offline, plan }: Services = isDemo ? demo() : connected()
+export const { auth, meals, references, analyzer, offline, plan, versions }: Services = isDemo ? demo() : connected()

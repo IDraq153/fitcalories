@@ -1,5 +1,5 @@
 import { FOODS } from '../data/foods'
-import type { Food, Macros, MealItem } from './types'
+import type { Food, Ingredient, Macros, MealItem, Version } from './types'
 
 export const MAX_GRAMOS = 5000
 
@@ -34,16 +34,68 @@ export function macrosFor(food: Food, gramos: number): Macros {
   }
 }
 
+/** Lo que un ingrediente aporta ahora. Kcal enteras y macros a un decimal, para que apagar y prender no acumule error. */
+export function ingredientNow(i: Ingredient): Macros & { gramos: number } {
+  const gramos = i.activo === false ? 0 : (i.usado ?? i.gramos)
+  const k = i.gramos > 0 ? gramos / i.gramos : 0
+  return {
+    gramos: Math.round(gramos),
+    kcal: Math.round(i.kcal * k),
+    proteina_g: r1(i.proteina_g * k),
+    carbohidratos_g: r1(i.carbohidratos_g * k),
+    grasa_g: r1(i.grasa_g * k),
+  }
+}
+
+export const isEdited = (item: MealItem) =>
+  !!item.ingredientes?.some((i) => i.activo === false || (i.usado !== undefined && i.usado !== i.gramos))
+
+/** Cambia un ingrediente y suma o resta la diferencia al alimento. */
+export function setIngredient(item: MealItem, index: number, patch: Pick<Ingredient, 'activo' | 'usado'>): MealItem {
+  const old = item.ingredientes?.[index]
+  if (!old) return item
+  const next = { ...old, ...patch }
+  const a = ingredientNow(old)
+  const b = ingredientNow(next)
+  const add = (total: number, antes: number, ahora: number) => Math.max(0, r1(total - antes + ahora))
+  return {
+    ...item,
+    ingredientes: item.ingredientes!.map((i, n) => (n === index ? next : i)),
+    gramos: clampGrams(item.gramos - a.gramos + b.gramos),
+    kcal: add(item.kcal, a.kcal, b.kcal),
+    proteina_g: add(item.proteina_g, a.proteina_g, b.proteina_g),
+    carbohidratos_g: add(item.carbohidratos_g, a.carbohidratos_g, b.carbohidratos_g),
+    grasa_g: add(item.grasa_g, a.grasa_g, b.grasa_g),
+  }
+}
+
+const scaleIngredients = (item: MealItem, k: number): Pick<MealItem, 'ingredientes'> =>
+  item.ingredientes?.length
+    ? {
+        ingredientes: item.ingredientes.map((i) => ({
+          ...i,
+          gramos: r1(i.gramos * k),
+          ...(i.usado !== undefined && { usado: r1(i.usado * k) }),
+          kcal: r1(i.kcal * k),
+          proteina_g: r1(i.proteina_g * k),
+          carbohidratos_g: r1(i.carbohidratos_g * k),
+          grasa_g: r1(i.grasa_g * k),
+        })),
+      }
+    : {}
+
 /**
  * Cambia los gramos: con la tabla si hay coincidencia; si no, en proporción.
  * En carnes crudas también va en proporción, para respetar si ya se contó la cocción.
  */
 export function withGrams(item: MealItem, gramos: number): MealItem {
   const food = foodById(item.alimento_id)
-  if (food && !isRawMeat(food)) return { ...item, gramos, ...macrosFor(food, gramos) }
   const k = item.gramos > 0 ? gramos / item.gramos : 0
+  // Con ingredientes cambiados, la tabla ya no describe este plato: va en proporción.
+  if (food && !isRawMeat(food) && !isEdited(item)) return { ...item, ...scaleIngredients(item, k), gramos, ...macrosFor(food, gramos) }
   return {
     ...item,
+    ...scaleIngredients(item, k),
     gramos,
     kcal: Math.round(item.kcal * k),
     proteina_g: r1(item.proteina_g * k),
@@ -67,6 +119,7 @@ export function scaleItem(base: MealItem, qty: number): MealItem {
   const k = base.gramos * qty > MAX_GRAMOS ? MAX_GRAMOS / base.gramos : qty
   return {
     ...base,
+    ...scaleIngredients(base, k),
     gramos,
     kcal: Math.round(base.kcal * k),
     proteina_g: r1(base.proteina_g * k),
@@ -82,6 +135,11 @@ export function itemFromFood(food: Food, gramos: number): MealItem {
   return { nombre: meat ? `${food.nombre} (cocido)` : foodName(food), alimento_id: food.id, gramos, confianza: 'alta', ...macros }
 }
 
+export function itemFromVersion(v: Version): MealItem {
+  const { nombre, gramos, kcal, proteina_g, carbohidratos_g, grasa_g, ingredientes } = v
+  return { nombre, alimento_id: null, gramos, kcal, proteina_g, carbohidratos_g, grasa_g, confianza: 'alta', ingredientes }
+}
+
 export function totals(items: readonly Macros[]): Macros {
   const t = items.reduce(
     (a, i) => ({
@@ -95,7 +153,7 @@ export function totals(items: readonly Macros[]): Macros {
   return { kcal: Math.round(t.kcal), proteina_g: r1(t.proteina_g), carbohidratos_g: r1(t.carbohidratos_g), grasa_g: r1(t.grasa_g) }
 }
 
-const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+export const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 /** Búsqueda sin tildes: todas las palabras deben aparecer. */
 export function searchFoods(query: string): Food[] {

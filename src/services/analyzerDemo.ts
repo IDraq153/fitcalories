@@ -18,6 +18,19 @@ const item = (name: string, estado: string, gramos: number, confianza: Confianza
   return { nombre: foodName(food), alimento_id: food.id, gramos, confianza, ...macrosFor(food, gramos) }
 }
 
+/** Reparte el total del plato entre ingredientes de ejemplo: [nombre, gramos, y parte de kcal, proteína, carbohidratos y grasa]. */
+const withParts = (dish: MealItem, parts: [string, number, number, number, number, number][]): MealItem => ({
+  ...dish,
+  ingredientes: parts.map(([nombre, gramos, kcal, p, c, g]) => ({
+    nombre,
+    gramos,
+    kcal: Math.round(dish.kcal * kcal),
+    proteina_g: Math.round(dish.proteina_g * p * 10) / 10,
+    carbohidratos_g: Math.round(dish.carbohidratos_g * c * 10) / 10,
+    grasa_g: Math.round(dish.grasa_g * g * 10) / 10,
+  })),
+})
+
 const samples = (): MealItem[][] => [
   [
     item('Arroz blanco', 'cocido', 180, 'alta'),
@@ -25,7 +38,16 @@ const samples = (): MealItem[][] => [
     item('Palta', 'cruda', 50, 'media'),
     { nombre: 'Salsa criolla', alimento_id: null, gramos: 40, kcal: 20, proteina_g: 0.5, carbohidratos_g: 4, grasa_g: 0.3, confianza: 'baja' },
   ],
-  [item('Lomo saltado con arroz y papas fritas', '1 plato', 430, 'media'), item('Chicha morada', '1 vaso (250 ml)', 250, 'media')],
+  [
+    withParts(item('Lomo saltado con arroz y papas fritas', '1 plato', 430, 'media'), [
+      ['Carne de res', 100, 0.3, 0.6, 0.02, 0.35],
+      ['Arroz', 150, 0.27, 0.1, 0.44, 0.05],
+      ['Papas fritas', 110, 0.31, 0.12, 0.42, 0.42],
+      ['Cebolla y tomate', 70, 0.04, 0.03, 0.08, 0],
+      ['Aceite', 10, 0.08, 0, 0, 0.18],
+    ]),
+    item('Chicha morada', '1 vaso (250 ml)', 250, 'media'),
+  ],
   [item('Pan francés', 'listo', 70, 'alta'), item('Huevo de gallina', 'frito', 100, 'alta'), item('Plátano de seda', 'crudo', 110, 'media')],
   [item('Ají de gallina con arroz y papa', '1 plato', 420, 'media')],
 ]

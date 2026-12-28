@@ -76,3 +76,10 @@ En el plan gratuito, Supabase puede pausar un proyecto con muy poca actividad du
 - [Usuarios](https://supabase.com/docs/guides/auth/users)
 - [Configuración de Auth](https://supabase.com/docs/guides/auth/general-configuration)
 - [Pausa de proyectos](https://supabase.com/docs/guides/platform/free-project-pausing)
+
+## Ronda 2 y "Mis versiones"
+
+En el SQL Editor, en este orden y antes de publicar la app:
+
+1. `supabase/06_ronda2.sql` (70 filas nuevas; la comprobación final debe decir 70).
+2. `supabase/07_ingredientes.sql` (columna de ingredientes, tabla `mis_versiones` con RLS y `guardar_comida` actualizada).

@@ -1,4 +1,4 @@
-import type { AnalyzeRequest, AnalyzeResponse, Meal, ReferenceObject, ReferenciaId } from '../lib/types'
+import type { AnalyzeRequest, AnalyzeResponse, Meal, ReferenceObject, ReferenciaId, Version } from '../lib/types'
 
 export interface Analyzer {
   analyze(request: AnalyzeRequest, signal?: AbortSignal): Promise<AnalyzeResponse>
@@ -10,6 +10,13 @@ export interface MealRepository {
   /** Inserta o reemplaza por client_id (seguro de reintentar). */
   save(meal: Meal): Promise<void>
   remove(clientId: string): Promise<void>
+}
+
+export interface VersionStore {
+  /** La más nueva primero. Sin red devuelve la copia del teléfono. */
+  list(): Promise<Version[]>
+  save(version: Version): Promise<void>
+  remove(id: string): Promise<void>
 }
 
 export interface ReferenceStore {

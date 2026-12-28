@@ -11,6 +11,7 @@
 const MAX_BASE64 = 4000000;
 const MAX_CUERPO = 4100000;
 const MAX_ALIMENTOS = 8;
+const MAX_INGREDIENTES = 6;
 const LIMITE_POR_DEFECTO = 50;
 const CACHE_SEGUNDOS = 21600; // 6 horas
 const CACHE_TROZO = 30000; // caracteres; queda bajo los 100 KB por valor
@@ -264,7 +265,7 @@ function contarUso_(config, userId) {
 
 function cargarCatalogo_(config, token, userId) {
   const cache = CacheService.getScriptCache();
-  const base = 'cat2_' + userId;
+  const base = 'cat3_' + userId;
   const guardado = leerCache_(cache, base);
   if (guardado) return guardado;
 
@@ -370,6 +371,40 @@ function redondear_(valor, max, decimales) {
   return Math.round(Math.min(valor, max) * p) / p;
 }
 
+/**
+ * Ingredientes limpios. Cada campo se escala (x total / suma) cuando el total viene de la tabla,
+ * o cuando la suma lo supera (así, al apagar ingredientes, las cuentas siempre cuadran).
+ */
+function ingredientes_(lista, total, deTabla) {
+  if (!Array.isArray(lista)) return [];
+  const limpios = [];
+  lista.forEach(function (x) {
+    if (limpios.length >= MAX_INGREDIENTES || !x) return;
+    const ing = { nombre: limpiarTexto_(x.nombre, 60), gramos: numero_(x.gramos) };
+    const completo = ['kcal', 'proteina_g', 'carbohidratos_g', 'grasa_g'].every(function (k) {
+      ing[k] = numero_(x[k]);
+      return ing[k] !== null;
+    });
+    if (ing.nombre && ing.gramos && completo) limpios.push(ing);
+  });
+  ['kcal', 'proteina_g', 'carbohidratos_g', 'grasa_g'].forEach(function (campo) {
+    const suma = limpios.reduce(function (s, i) { return s + i[campo]; }, 0);
+    const factor = suma > 0 && (deTabla || suma > total[campo]) ? total[campo] / suma : 1;
+    const decimales = campo === 'kcal' ? 0 : 1;
+    let mayor = null;
+    let redondeada = 0;
+    limpios.forEach(function (i) {
+      i[campo] = redondear_(i[campo] * factor, 5000, decimales);
+      redondeada += i[campo];
+      if (!mayor || i[campo] > mayor[campo]) mayor = i;
+    });
+    // El resto del redondeo va al ingrediente mayor, para que sumen el total exacto.
+    if (factor !== 1) mayor[campo] = redondear_(Math.max(0, mayor[campo] + total[campo] - redondeada), 5000, decimales);
+  });
+  limpios.forEach(function (i) { i.gramos = Math.max(1, Math.round(Math.min(i.gramos, 3000))); });
+  return limpios;
+}
+
 function calcular_(salida, catalogo, referencia) {
   if (!salida || typeof salida !== 'object' || !Array.isArray(salida.alimentos) ||
       typeof salida.referencia_detectada !== 'boolean') {
@@ -400,15 +435,23 @@ function calcular_(salida, catalogo, referencia) {
     const g = Math.max(1, Math.round(Math.min(gramos, 3000)));
     const tabla = fila ? valoresDeTabla_(fila, g, estimado, a.preparacion) : null;
     const v = tabla || estimado;
+    // Con fila de la tabla el total manda; si no, solo se corrige cuando los ingredientes lo superan.
+    const total = {
+      kcal: redondear_(v.kcal, 5000, 0),
+      proteina_g: redondear_(v.proteina_g, 500, 1),
+      carbohidratos_g: redondear_(v.carbohidratos_g, 800, 1),
+      grasa_g: redondear_(v.grasa_g, 500, 1)
+    };
     alimentos.push({
       nombre: nombre,
       alimento_id: tabla ? fila.id : null,
       gramos: g,
-      kcal: redondear_(v.kcal, 5000, 0),
-      proteina_g: redondear_(v.proteina_g, 500, 1),
-      carbohidratos_g: redondear_(v.carbohidratos_g, 800, 1),
-      grasa_g: redondear_(v.grasa_g, 500, 1),
-      confianza: nivel_(a.confianza)
+      kcal: total.kcal,
+      proteina_g: total.proteina_g,
+      carbohidratos_g: total.carbohidratos_g,
+      grasa_g: total.grasa_g,
+      confianza: nivel_(a.confianza),
+      ingredientes: ingredientes_(a.ingredientes, total, !!tabla)
     });
   });
   if (descartados && !alimentos.length) {

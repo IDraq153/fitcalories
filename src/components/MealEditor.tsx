@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, Minus, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { ChevronRight, Minus, Plus, SlidersHorizontal, Trash2, TriangleAlert } from 'lucide-react'
 import { messageOf } from '../lib/errors'
-import { qtyLabel, scaleItem, stepQty, totals } from '../lib/nutrition'
-import type { Meal, TipoComida } from '../lib/types'
+import { qtyLabel, scaleItem, setIngredient, stepQty, totals } from '../lib/nutrition'
+import type { Ingredient, Meal, TipoComida } from '../lib/types'
 import { auth } from '../services'
 import { Confidence } from './Confidence'
+import { IngredientSheet } from './IngredientSheet'
 import { ItemSheet } from './ItemSheet'
 import { MacroBar } from './MacroBar'
+import { useDayTotal } from './useDayTotal'
 
 export const TIPOS: { id: TipoComida; label: string }[] = [
   { id: 'desayuno', label: 'Desayuno' },
@@ -30,6 +32,8 @@ export function TipoPicker({ value, onChange }: { value: TipoComida; onChange: (
 interface Props {
   initial: Meal
   notice?: string | null
+  /** Armada a mano, sin foto. */
+  manual?: boolean
   /** Copia de una comida ya registrada, aún sin guardar. */
   repeat?: boolean
   saveLabel: string
@@ -40,18 +44,34 @@ interface Props {
   deleteLabel?: string
 }
 
-export function MealEditor({ initial, notice, repeat, saveLabel, onSave, onCancel, cancelLabel, onDelete, deleteLabel = 'Eliminar' }: Props) {
+export function MealEditor({ initial, notice, manual: isManual, repeat, saveLabel, onSave, onCancel, cancelLabel, onDelete, deleteLabel = 'Eliminar' }: Props) {
   // `base` es una unidad; lo que se muestra y se guarda es base × qty.
   const [entries, setEntries] = useState(() => initial.items.map((base, key) => ({ key, base, qty: 1 })))
   const [counting, setCounting] = useState<number | null>(null)
   const [tipo, setTipo] = useState(initial.tipo)
-  const [open, setOpen] = useState<number | 'new' | null>(null)
+  const [open, setOpen] = useState<number | 'new' | null>(isManual && !initial.items.length ? 'new' : null)
+  const [editing, setEditing] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState('')
   const items = entries.map((e) => ({ ...e, item: scaleItem(e.base, e.qty) }))
   const sum = totals(items.map((i) => i.item))
   const selected = items.find((i) => i.key === open)
+  const edited = items.find((i) => i.key === editing)
+  const before = useDayTotal(initial.fecha, initial.client_id)
+  const dayKcal = before === null ? null : before + sum.kcal
+  // Sin foto ni objeto: no hay nada que advertir sobre la escala.
+  const manual = isManual || (initial.referencia_id === null && !initial.miniatura)
+
+  // Se cambia la base (una unidad); lo que llega de la hoja está en unidades de lo mostrado.
+  const changeIngredient = (key: number, index: number, patch: Pick<Ingredient, 'activo' | 'usado'>) =>
+    setEntries((list) =>
+      list.map((e) => {
+        if (e.key !== key) return e
+        const usado = patch.usado === undefined ? {} : { usado: patch.usado / e.qty }
+        return { ...e, base: setIngredient(e.base, index, { ...patch, ...usado }) }
+      }),
+    )
   const setQty = (key: number, qty: number) => setEntries((list) => list.map((e) => (e.key === key ? { ...e, qty } : e)))
 
   // Al volver a entrar, el error de sesión vencida ya no aplica.
@@ -76,12 +96,17 @@ export function MealEditor({ initial, notice, repeat, saveLabel, onSave, onCance
           <p className="total">
             <b data-testid="total-kcal">{sum.kcal}</b> kcal
           </p>
-          <Confidence value={initial.confianza} />
+          {!manual && <Confidence value={initial.confianza} />}
+          {dayKcal !== null && (
+            <p className="day-total">
+              Total del día: <span data-testid="day-total">{dayKcal}</span> kcal
+            </p>
+          )}
         </div>
       </div>
 
       {repeat && <p className="note">Copia de una comida anterior: se guardará como nueva, con la hora de ahora.</p>}
-      {!repeat && !initial.referencia_detectada && (
+      {!repeat && !manual && !initial.referencia_detectada && (
         <p className="warn" role="alert">
           <TriangleAlert size={20} aria-hidden />
           No se detectó el objeto de referencia: las porciones pueden estar mal. Revisa los gramos.
@@ -95,7 +120,8 @@ export function MealEditor({ initial, notice, repeat, saveLabel, onSave, onCance
         {items.map(({ key, item, qty }) => (
           <li key={key}>
             <div className="split">
-              <button onClick={() => setOpen(key)}>
+              {/* Tocar el plato muestra su detalle; sin ingredientes, directo a los gramos. */}
+              <button onClick={() => (item.ingredientes?.length ? setEditing(key) : setOpen(key))}>
                 <span className="name">
                   <span>{item.nombre}</span>
                   <small>
@@ -104,6 +130,10 @@ export function MealEditor({ initial, notice, repeat, saveLabel, onSave, onCance
                 </span>
                 <b>{item.kcal}</b>
                 <ChevronRight size={18} aria-hidden />
+              </button>
+              <button className="side" aria-label={`Editar ${item.nombre}`} onClick={() => setEditing(key)}>
+                <SlidersHorizontal size={18} aria-hidden />
+                Editar
               </button>
               <button
                 className={qty === 1 ? 'side times' : 'side times set'}
@@ -167,6 +197,22 @@ export function MealEditor({ initial, notice, repeat, saveLabel, onSave, onCance
           </button>
         )}
       </div>
+
+      {edited && (
+        <IngredientSheet
+          key={edited.key}
+          item={edited.item}
+          mealKcal={sum.kcal}
+          dayKcal={dayKcal}
+          onChange={(index, patch) => changeIngredient(edited.key, index, patch)}
+          onSaved={(nombre) => setEntries((list) => list.map((e) => (e.key === edited.key ? { ...e, base: { ...e.base, nombre } } : e)))}
+          onGrams={() => {
+            setEditing(null)
+            setOpen(edited.key)
+          }}
+          onClose={() => setEditing(null)}
+        />
+      )}
 
       {open !== null && (
         <ItemSheet

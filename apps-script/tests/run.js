@@ -139,7 +139,7 @@ for (const prov of ['gemini', 'claude']) {
     const r = t.enviar();
     assert.deepEqual(r, {
       ok: true, error: null, referencia_detectada: true, confianza: 'alta', aviso: '',
-      alimentos: [{ nombre: 'Arroz blanco', alimento_id: 1, gramos: 100, kcal: 130, proteina_g: 2.7, carbohidratos_g: 28, grasa_g: 0.3, confianza: 'alta' }],
+      alimentos: [{ nombre: 'Arroz blanco', alimento_id: 1, gramos: 100, kcal: 130, proteina_g: 2.7, carbohidratos_g: 28, grasa_g: 0.3, confianza: 'alta', ingredientes: [] }],
     });
     assert.deepEqual(t.registro.llamadas.map(l => l.url.split('/').slice(-2).join('/'))[0], 'v1/user');
     const { url, opts } = t.modelo()[0];
@@ -191,6 +191,23 @@ for (const prov of ['gemini', 'claude']) {
     r = crear(prov).enviar({ referencia: undefined });
     assert.equal(r.referencia_detectada, false); assert.equal(r.confianza, 'baja');
     assert.match(r.aviso, /No se indicó/);
+  });
+
+  p('ingredientes: se limpian, se recortan a 6 y suman el total de la tabla', () => {
+    const ing = (nombre, extra) => Object.assign({ nombre, gramos: 30, kcal: 100, proteina_g: 2, carbohidratos_g: 10, grasa_g: 1 }, extra);
+    const lista = [ing('leche|\n', { kcal: '90' }), ing('habas'), ing('azúcar'), ing(''), ing('mala', { kcal: -1 }), ing('a'), ing('b'), ing('c'), ing('d')];
+    const r = crear(prov, { salida: salida([item({ alimento_id: 3, gramos: 400, ingredientes: lista })]) }).enviar();
+    const a = r.alimentos[0];
+    assert.deepEqual(a.ingredientes.map(i => i.nombre), ['leche', 'habas', 'azúcar', 'a', 'b', 'c']);
+    for (const c of ['kcal', 'proteina_g', 'carbohidratos_g', 'grasa_g']) {
+      assert.equal(Math.round(a.ingredientes.reduce((s, i) => s + i[c], 0) * 10) / 10, a[c], c);
+    }
+  });
+
+  p('ingredientes sin fila de la tabla: se dejan, salvo que superen el total', () => {
+    const ing = (kcal) => ({ nombre: 'x', gramos: 10, kcal, proteina_g: 0, carbohidratos_g: 0, grasa_g: 0 });
+    const r = crear(prov, { salida: salida([item({ ingredientes: [ing(50), ing(50)] }), item({ ingredientes: [ing(200), ing(100)] })]) }).enviar();
+    assert.deepEqual(r.alimentos.map(a => a.ingredientes.map(i => i.kcal)), [[50, 50], [74, 37]]);
   });
 
   p('id desconocido conserva el estimado del modelo', () => {
@@ -379,7 +396,7 @@ for (const prov of ['gemini', 'claude']) {
     const t = crear(prov, { catalogo: grande });
     assert.equal(t.enviar().ok, true);
     assert.equal(t.enviar().ok, true);
-    assert.ok(Number(t.cache.cat2_u1) > 1);
+    assert.ok(Number(t.cache.cat3_u1) > 1);
     assert.equal(t.registro.llamadas.filter(l => l.url.includes('/rest/')).length, 1);
   });
 }

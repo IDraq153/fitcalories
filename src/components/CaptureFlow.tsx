@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, ChevronLeft, CloudOff, Image as ImageIcon, RotateCcw } from 'lucide-react'
+import { Camera, ChevronLeft, CloudOff, Image as ImageIcon, PenLine, RotateCcw } from 'lucide-react'
 import { dayKey, mealTypeFor } from '../lib/date'
 import { prepareImage } from '../lib/image'
 import { AppError, isRetryable } from '../lib/errors'
@@ -19,7 +19,22 @@ type Step =
   | { name: 'analizando'; preview: string }
   | { name: 'pendiente'; clientId: string; preview: string; tipo: TipoComida; offline: boolean; limit: boolean }
   | { name: 'error'; error: AppError; file: Blob; preview: string }
-  | { name: 'resultado'; meal: Meal; notice: string | null; repeat?: boolean }
+  | { name: 'resultado'; meal: Meal; notice: string | null; repeat?: boolean; manual?: boolean }
+
+const manualMeal = (now = new Date()): Meal => ({
+  client_id: crypto.randomUUID(),
+  fecha: now.toISOString(),
+  tipo: mealTypeFor(now),
+  miniatura: '',
+  confianza: 'alta',
+  referencia_id: null,
+  referencia_detectada: false,
+  items: [],
+  kcal: 0,
+  proteina_g: 0,
+  carbohidratos_g: 0,
+  grasa_g: 0,
+})
 
 /** `refresh` cambia al cambiar de pestaña, para releer las medidas editadas. */
 export function CaptureFlow({ onSaved, onPending, refresh }: { onSaved: (day: string) => void; onPending: () => void; refresh: string }) {
@@ -134,6 +149,9 @@ export function CaptureFlow({ onSaved, onPending, refresh }: { onSaved: (day: st
         </div>
         <button className="btn primary big" onClick={() => setStep({ name: 'foto' })}>
           Continuar
+        </button>
+        <button className="btn ghost" onClick={() => setStep({ name: 'resultado', meal: manualMeal(), notice: null, manual: true })}>
+          <PenLine size={18} aria-hidden /> Agregar sin foto
         </button>
         {/* Se vuelve a montar al regresar a la pestaña, para releer las comidas. */}
         {refresh === 'registrar' && <RecentMeals onRepeat={(meal) => setStep({ name: 'resultado', meal: repeatMeal(meal), notice: null, repeat: true })} />}
@@ -266,6 +284,7 @@ export function CaptureFlow({ onSaved, onPending, refresh }: { onSaved: (day: st
       initial={step.meal}
       notice={step.notice}
       repeat={step.repeat}
+      manual={step.manual}
       saveLabel="Guardar comida"
       cancelLabel="Descartar"
       onCancel={restart}

@@ -34,7 +34,18 @@ export interface Macros {
   grasa_g: number
 }
 
+/** Los valores son los de la porción vista; `usado` y `activo` son lo que la persona cambió. */
+export interface Ingredient extends Macros {
+  nombre: string
+  gramos: number
+  /** Gramos elegidos por la persona; sin valor = `gramos`. */
+  usado?: number
+  /** false = apagado. */
+  activo?: boolean
+}
+
 export interface MealItem extends Macros {
+  ingredientes?: Ingredient[]
   nombre: string
   alimento_id: number | null
   gramos: number
@@ -53,6 +64,15 @@ export interface Meal extends Macros {
   referencia_id: ReferenciaId | null
   referencia_detectada: boolean
   items: MealItem[]
+}
+
+/** Un plato o bebida con ingredientes cambiados, guardado para agregarlo sin foto. */
+export interface Version extends Macros {
+  id: string
+  nombre: string
+  base_nombre: string
+  gramos: number
+  ingredientes: Ingredient[]
 }
 
 export interface AnalyzeRequest {
